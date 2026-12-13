@@ -2,7 +2,8 @@ import type { Config } from "@measured/puck";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bold, Italic, Link2, List } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { listBlockPosts, listBlockProducts } from "@/lib/content-blocks.functions";
 
@@ -47,19 +48,19 @@ function RichTextEditor({
   });
   if (!mounted) return <div className="h-24 animate-pulse rounded-md border border-input bg-muted/40" />;
   return (
-    <div className="overflow-hidden rounded-md border border-input bg-background shadow-sm">
-      <div className="flex flex-wrap items-center gap-1 border-b border-input bg-muted/40 px-1.5 py-1">
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBold().run()} label="B" active={!!editor?.isActive("bold")} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleItalic().run()} label="I" active={!!editor?.isActive("italic")} />
+    <div className="overflow-hidden rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+      <div className="flex flex-wrap items-center gap-1 border-b border-input bg-muted/35 px-1.5 py-1.5" role="toolbar" aria-label="Text formatting">
+        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBold().run()} label={<Bold />} ariaLabel="Bold" active={!!editor?.isActive("bold")} />
+        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleItalic().run()} label={<Italic />} ariaLabel="Italic" active={!!editor?.isActive("italic")} />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} label="H2" active={!!editor?.isActive("heading", { level: 2 })} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} label="H3" active={!!editor?.isActive("heading", { level: 3 })} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBulletList().run()} label="• List" active={!!editor?.isActive("bulletList")} />
+        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} label="H2" ariaLabel="Heading level 2" active={!!editor?.isActive("heading", { level: 2 })} />
+        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} label="H3" ariaLabel="Heading level 3" active={!!editor?.isActive("heading", { level: 3 })} />
+        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBulletList().run()} label={<List />} ariaLabel="Bullet list" active={!!editor?.isActive("bulletList")} />
         <span className="mx-0.5 h-4 w-px bg-border" />
         <ToolbarBtn editor={editor} action={() => {
-          const url = window.prompt("URL");
+          const url = window.prompt("Link URL");
           if (url) editor?.chain().focus().setLink({ href: url }).run();
-        }} label="🔗 Link" active={!!editor?.isActive("link")} />
+        }} label={<Link2 />} ariaLabel="Add link" active={!!editor?.isActive("link")} />
       </div>
       <EditorContent editor={editor} />
     </div>
@@ -70,11 +71,13 @@ function ToolbarBtn({
   editor,
   action,
   label,
+  ariaLabel,
   active,
 }: {
   editor: ReturnType<typeof useEditor> | null;
   action: () => void;
-  label: string;
+  label: ReactNode;
+  ariaLabel: string;
   active?: boolean;
 }) {
   return (
@@ -82,11 +85,14 @@ function ToolbarBtn({
       type="button"
       disabled={!editor}
       onClick={action}
-      className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+      aria-label={ariaLabel}
+      aria-pressed={active}
+      title={ariaLabel}
+      className={`flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-xs font-medium transition-colors [&_svg]:size-3.5 ${
         active
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-foreground/70 hover:bg-background hover:text-foreground"
-      } disabled:opacity-40`}
+          ? "bg-accent text-accent-foreground"
+          : "text-muted-foreground hover:bg-background hover:text-foreground"
+      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40`}
     >
       {label}
     </button>

@@ -1,6 +1,11 @@
-import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { AlertCircle, ArrowLeft, LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { Brand } from "@/components/brand";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -10,8 +15,12 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in — Sitebuilder" },
-      { name: "description", content: "Sign in or create your account." },
+      { title: "Sign in or create an account — Sitebuilder" },
+      { name: "description", content: "Access your Sitebuilder workspace to create and manage your business websites." },
+      { property: "og:title", content: "Your Sitebuilder workspace" },
+      { property: "og:description", content: "Sign in to continue building your website." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -33,11 +42,7 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await authClient.signUp.email({
-          email,
-          password,
-          name: name || email.split("@")[0],
-        });
+        const { error } = await authClient.signUp.email({ email, password, name: name || email.split("@")[0] });
         if (error) throw new Error(error.message);
       } else {
         const { error } = await authClient.signIn.email({ email, password });
@@ -46,78 +51,66 @@ function AuthPage() {
       await router.invalidate();
       navigate({ to: "/dashboard" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {mode === "signin" ? "Welcome back" : "Create your account"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "signin"
-              ? "Sign in to manage your sites."
-              : "Start building your business website."}
+    <div className="min-h-screen bg-background px-4 py-5 text-foreground sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between">
+        <Brand />
+        <Button asChild variant="ghost" size="sm"><Link to="/"><ArrowLeft />Back home</Link></Button>
+      </div>
+
+      <main className="mx-auto flex min-h-[calc(100vh-100px)] w-full max-w-sm items-center py-12">
+        <div className="w-full">
+          <div className="mb-7">
+            <h1 className="text-2xl font-semibold tracking-[-0.03em]">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {mode === "signin" ? "Sign in to continue working on your websites." : "Set up your workspace and start building your first site."}
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border bg-card p-5 sm:p-6" noValidate={false}>
+            {mode === "signup" ? (
+              <div className="space-y-2">
+                <Label htmlFor="name">Your name</Label>
+                <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <Label htmlFor="email">Email address</Label>
+              <Input id="email" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" aria-describedby={mode === "signup" ? "password-hint" : undefined} />
+              {mode === "signup" ? <p id="password-hint" className="text-xs leading-5 text-muted-foreground">Use at least 8 characters.</p> : null}
+            </div>
+
+            {error ? (
+              <div role="alert" className="flex gap-2 rounded-md border border-destructive/25 bg-destructive/5 p-3 text-sm leading-5 text-destructive">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            <Button type="submit" disabled={loading} className="w-full" aria-live="polite">
+              {loading ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+              {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+            </Button>
+          </form>
+
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            {mode === "signin" ? "New to Sitebuilder?" : "Already have an account?"}{" "}
+            <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); }} className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {mode === "signin" ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
+            </button>
           </p>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-card p-6 shadow-sm">
-          {mode === "signup" && (
-            <div>
-              <label className="mb-1 block text-xs font-medium">Name</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                placeholder="Your name"
-              />
-            </div>
-          )}
-          <div>
-            <label className="mb-1 block text-xs font-medium">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Password</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="At least 8 characters"
-            />
-          </div>
-          {error && <p className="text-xs text-destructive">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-          >
-            {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            className="block w-full pt-2 text-center text-xs text-muted-foreground hover:text-foreground"
-          >
-            {mode === "signin" ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
-          </button>
-        </form>
-      </div>
+      </main>
     </div>
   );
 }

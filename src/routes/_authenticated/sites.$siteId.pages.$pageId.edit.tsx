@@ -2,7 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Puck, type Data } from "@measured/puck";
+import puckCss from "@measured/puck/puck.css?url";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ExternalLink, History, LoaderCircle, Palette } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { getSite, saveSite } from "@/lib/sites.functions";
 import {
   getPage,
@@ -17,10 +21,15 @@ import { DEFAULT_THEME, PRESETS, type SiteTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/pages/$pageId/edit")({
   head: () => ({
-    links: [
-      { rel: "stylesheet", href: "https://unpkg.com/@measured/puck@0.20.2/dist/index.css" },
-      { rel: "stylesheet", href: "https://rsms.me/inter/inter.css" },
+    meta: [
+      { title: "Page editor — Sitebuilder" },
+      { name: "description", content: "Edit page content, manage themes, review versions, and publish your website." },
+      { property: "og:title", content: "Sitebuilder page editor" },
+      { property: "og:description", content: "A focused visual editor for your website pages." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "stylesheet", href: puckCss }],
   }),
   component: EditPage,
 });
@@ -119,24 +128,20 @@ function EditPage() {
   const livePath = page.path === "/" ? `/s/${site.slug}` : `/s/${site.slug}${page.path}`;
 
   return (
-    <div className="flex h-[calc(100dvh-57px)] flex-col bg-muted/30">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col bg-muted/30">
       <style>{`
         .puck-shell { height: 100%; }
-        .puck-shell [class*="_Puck"] { --puck-color-azure-04: hsl(var(--primary) / 0.9); }
-        .puck-shell [class*="PuckCanvas"] { background: hsl(var(--muted)); }
-        .puck-shell [class*="SidebarSection"] { background: hsl(var(--card)); }
+        .puck-shell [class*="_Puck"] { --puck-color-azure-04: var(--primary); --puck-color-azure-05: var(--primary); }
+        .puck-shell [class*="PuckCanvas"] { background: var(--muted); }
+        .puck-shell [class*="SidebarSection"] { background: var(--card); }
         .puck-shell [class*="Puck-portal"] { z-index: 60; }
-        .puck-shell button[class*="IconButton"]:hover { background: hsl(var(--accent)); }
-        .puck-shell [class*="Drawer-item"] {
-          border-radius: 0.5rem;
-          transition: transform 120ms ease, box-shadow 120ms ease;
-        }
-        .puck-shell [class*="Drawer-item"]:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 4px 14px -6px hsl(var(--primary) / 0.4);
-        }
+        .puck-shell button[class*="IconButton"]:hover { background: var(--accent); }
+        .puck-shell [class*="Drawer-item"] { border-radius: 0.375rem; transition: background-color 150ms ease, border-color 150ms ease; }
+        .puck-shell [class*="Drawer-item"]:hover { border-color: color-mix(in oklab, var(--primary) 35%, transparent); background: var(--accent); }
+        .puck-shell [class*="Drawer-item"] * { font-family: var(--font-sans); }
+        @media (prefers-reduced-motion: reduce) { .puck-shell * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
       `}</style>
-      <div className="flex items-center justify-between border-b bg-card/80 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/sites/$siteId/pages"
