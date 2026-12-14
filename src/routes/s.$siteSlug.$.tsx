@@ -44,7 +44,7 @@ export const Route = createFileRoute("/s/$siteSlug/$")({
   ),
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <p className="text-sm text-destructive">{error.message}</p>
+      <p className="text-sm text-destructive">{error instanceof Error ? error.message : "Something went wrong."}</p>
     </div>
   ),
   component: PublicPage,
