@@ -2,20 +2,32 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ExternalLink, Package, Plus, X } from "lucide-react";
 import { getSite } from "@/lib/sites.functions";
 import { createProduct, deleteProduct, listProducts } from "@/lib/commerce.functions";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/products/")({
+  head: () => ({
+    meta: [
+      { title: "Products — Sitebuilder" },
+      { name: "description", content: "Manage the products and prices in your online shop." },
+      { property: "og:title", content: "Products in Sitebuilder" },
+      { property: "og:description", content: "Create products and manage your storefront catalog." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ProductsIndex,
 });
 
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120);
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 }
 
 function money(cents: number, currency: string) {
@@ -30,186 +42,138 @@ function ProductsIndex() {
   const { siteId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-
   const getSiteFn = useServerFn(getSite);
   const listFn = useServerFn(listProducts);
   const createFn = useServerFn(createProduct);
   const deleteFn = useServerFn(deleteProduct);
 
-  const siteQuery = useQuery({
-    queryKey: ["site", siteId],
-    queryFn: () => getSiteFn({ data: { id: siteId } }),
-  });
-  const productsQuery = useQuery({
-    queryKey: ["products", siteId],
-    queryFn: () => listFn({ data: { siteId } }),
-  });
-
+  const siteQuery = useQuery({ queryKey: ["site", siteId], queryFn: () => getSiteFn({ data: { id: siteId } }) });
+  const productsQuery = useQuery({ queryKey: ["products", siteId], queryFn: () => listFn({ data: { siteId } }) });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["products", siteId] });
   const createMut = useMutation({
-    mutationFn: (input: { name: string; slug: string }) =>
-      createFn({ data: { siteId, ...input } }),
-    onSuccess: (p) => {
-      qc.invalidateQueries({ queryKey: ["products", siteId] });
-      navigate({
-        to: "/sites/$siteId/products/$productId/edit",
-        params: { siteId, productId: p.id },
-      });
+    mutationFn: (input: { name: string; slug: string }) => createFn({ data: { siteId, ...input } }),
+    onSuccess: (product) => {
+      invalidate();
+      navigate({ to: "/sites/$siteId/products/$productId/edit", params: { siteId, productId: product.id } });
     },
   });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteFn({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products", siteId] }),
-  });
+  const deleteMut = useMutation({ mutationFn: (id: string) => deleteFn({ data: { id } }), onSuccess: invalidate });
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
-
+  const [slugTouched, setSlugTouched] = useState(false);
   const site = siteQuery.data;
   const products = productsQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
-      <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <Link to="/dashboard" className="hover:underline">All sites</Link>
-        <span>/</span>
-        <Link to="/sites/$siteId/pages" params={{ siteId }} className="hover:underline">
-          {site?.name ?? "…"}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">Products</span>
-      </div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
-          <p className="text-sm text-muted-foreground">
-            Everything for sale on your site. Published products appear in your shop.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            to="/sites/$siteId/orders"
-            params={{ siteId }}
-            className="rounded-md border px-3 py-2 text-sm hover:bg-accent"
-          >
-            Orders
-          </Link>
-          {site ? (
-            <a
-              href={`/s/${site.slug}/shop`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-md border px-3 py-2 text-sm hover:bg-accent"
-            >
-              View shop ↗
-            </a>
-          ) : null}
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            New product
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Products"
+        description="Manage your catalog, pricing, inventory, and publishing status."
+        actions={
+          <>
+            <Button asChild variant="outline"><Link to="/sites/$siteId/orders" params={{ siteId }}>Orders</Link></Button>
+            {site ? (
+              <Button asChild variant="outline">
+                <a href={`/s/${site.slug}/shop`} target="_blank" rel="noreferrer">View shop<ExternalLink /></a>
+              </Button>
+            ) : null}
+            <Button onClick={() => setOpen((value) => !value)}>{open ? <X /> : <Plus />}{open ? "Cancel" : "New product"}</Button>
+          </>
+        }
+      />
 
       {open ? (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
+          onSubmit={(event) => {
+            event.preventDefault();
             createMut.mutate({ name, slug: slug || slugify(name) });
           }}
-          className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]"
+          className="mb-8 rounded-lg border bg-card p-5"
         >
-          <input
-            required
-            placeholder="Product name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (!slug) setSlug(slugify(e.target.value));
-            }}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-          <input
-            required
-            placeholder="url-slug"
-            pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
-          />
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {createMut.isPending ? "Creating…" : "Create"}
-          </button>
-          {createMut.error ? (
-            <p className="col-span-full text-xs text-destructive">
-              {(createMut.error as Error).message}
-            </p>
-          ) : null}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="product-name">Product name</Label>
+              <Input
+                id="product-name"
+                autoFocus
+                required
+                placeholder="Product name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  if (!slugTouched) setSlug(slugify(event.target.value));
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="product-slug">Product address</Label>
+              <Input
+                id="product-slug"
+                required
+                placeholder="product-name"
+                pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                value={slug}
+                onChange={(event) => { setSlugTouched(true); setSlug(event.target.value); }}
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground">Use lowercase letters, numbers, and dashes.</p>
+            </div>
+          </div>
+          {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
+          <div className="mt-5 flex justify-end border-t pt-4">
+            <Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create product"}</Button>
+          </div>
         </form>
       ) : null}
 
       {productsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : products.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="text-sm text-muted-foreground">No products yet.</p>
+        <div className="h-64 animate-pulse rounded-lg border bg-card" aria-label="Loading products" />
+      ) : productsQuery.error ? (
+        <div role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">
+          {(productsQuery.error as Error).message}
         </div>
+      ) : products.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title="No products yet"
+          description="Add your first product to begin building your online catalog."
+          action={<Button onClick={() => setOpen(true)}><Plus />New product</Button>}
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full min-w-[700px] text-sm">
+            <thead className="border-b bg-muted/35 text-left text-xs font-medium text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5">Price</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5" />
+                <th scope="col" className="px-4 py-3">Product</th>
+                <th scope="col" className="px-4 py-3">Price</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-accent/40">
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-xs font-mono text-muted-foreground">/{p.slug}</div>
+              {products.map((product) => (
+                <tr key={product.id} className="border-b transition-colors last:border-0 hover:bg-muted/25">
+                  <td className="px-4 py-3.5">
+                    <div className="font-medium">{product.name}</div>
+                    <div className="mt-0.5 font-mono text-xs text-muted-foreground">/{product.slug}</div>
                   </td>
-                  <td className="px-4 py-3">{money(p.priceCents, p.currency)}</td>
-                  <td className="px-4 py-3">
-                    {p.status === "published" ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Published
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                        Draft
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3.5 font-medium">{money(product.priceCents, product.currency)}</td>
+                  <td className="px-4 py-3.5"><Badge variant={product.status === "published" ? "success" : "warning"}>{product.status === "published" ? "Published" : "Draft"}</Badge></td>
+                  <td className="px-4 py-3.5">
                     <div className="flex justify-end gap-2">
-                      <Link
-                        to="/sites/$siteId/products/$productId/edit"
-                        params={{ siteId, productId: p.id }}
-                        className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Delete "${p.name}"?`)) deleteMut.mutate(p.id);
-                        }}
-                        className="rounded-md border border-destructive/40 px-2.5 py-1 text-xs text-destructive hover:bg-destructive/10"
+                      <Button asChild size="sm" variant="outline">
+                        <Link to="/sites/$siteId/products/$productId/edit" params={{ siteId, productId: product.id }}>Edit</Link>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => { if (confirm(`Delete "${product.name}"?`)) deleteMut.mutate(product.id); }}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { BookOpenText, ExternalLink, Plus, X } from "lucide-react";
 import { getSite } from "@/lib/sites.functions";
 import {
   createBlogPost,
@@ -10,25 +11,35 @@ import {
   publishBlogPost,
   unpublishBlogPost,
 } from "@/lib/blog.functions";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/blog/")({
+  head: () => ({
+    meta: [
+      { title: "Blog posts — Sitebuilder" },
+      { name: "description", content: "Write, publish, and manage blog posts for your website." },
+      { property: "og:title", content: "Blog posts in Sitebuilder" },
+      { property: "og:description", content: "Manage your website's blog content and publishing status." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: BlogIndex,
 });
 
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120);
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 }
 
 function BlogIndex() {
   const { siteId } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-
   const getSiteFn = useServerFn(getSite);
   const listFn = useServerFn(listBlogPosts);
   const createFn = useServerFn(createBlogPost);
@@ -36,188 +47,151 @@ function BlogIndex() {
   const publishFn = useServerFn(publishBlogPost);
   const unpublishFn = useServerFn(unpublishBlogPost);
 
-  const siteQuery = useQuery({
-    queryKey: ["site", siteId],
-    queryFn: () => getSiteFn({ data: { id: siteId } }),
-  });
-  const postsQuery = useQuery({
-    queryKey: ["blog-posts", siteId],
-    queryFn: () => listFn({ data: { siteId } }),
-  });
-
+  const siteQuery = useQuery({ queryKey: ["site", siteId], queryFn: () => getSiteFn({ data: { id: siteId } }) });
+  const postsQuery = useQuery({ queryKey: ["blog-posts", siteId], queryFn: () => listFn({ data: { siteId } }) });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["blog-posts", siteId] });
 
   const createMut = useMutation({
-    mutationFn: (input: { title: string; slug: string }) =>
-      createFn({ data: { siteId, ...input } }),
+    mutationFn: (input: { title: string; slug: string }) => createFn({ data: { siteId, ...input } }),
     onSuccess: (post) => {
       invalidate();
       navigate({ to: "/sites/$siteId/blog/$postId/edit", params: { siteId, postId: post.id } });
     },
   });
   const deleteMut = useMutation({ mutationFn: (id: string) => deleteFn({ data: { id } }), onSuccess: invalidate });
-  const pubMut = useMutation({ mutationFn: (id: string) => publishFn({ data: { id } }), onSuccess: invalidate });
-  const unpubMut = useMutation({ mutationFn: (id: string) => unpublishFn({ data: { id } }), onSuccess: invalidate });
+  const publishMut = useMutation({ mutationFn: (id: string) => publishFn({ data: { id } }), onSuccess: invalidate });
+  const unpublishMut = useMutation({ mutationFn: (id: string) => unpublishFn({ data: { id } }), onSuccess: invalidate });
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-
   const site = siteQuery.data;
   const posts = postsQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
-      <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <Link to="/dashboard" className="hover:underline">All sites</Link>
-        <span>/</span>
-        <Link to="/sites/$siteId/pages" params={{ siteId }} className="hover:underline">
-          {site?.name ?? "…"}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">Blog</span>
-      </div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Blog posts</h1>
-          <p className="text-sm text-muted-foreground">
-            Write posts with a rich editor. Published posts appear at /blog on your live site.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {site ? (
-            <a
-              href={`/s/${site.slug}/blog`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-md border px-3 py-2 text-sm hover:bg-accent"
-            >
-              View blog ↗
-            </a>
-          ) : null}
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            New post
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Blog posts"
+        description="Write and publish articles for your website."
+        actions={
+          <>
+            {site ? (
+              <Button asChild variant="outline">
+                <a href={`/s/${site.slug}/blog`} target="_blank" rel="noreferrer">
+                  View blog<ExternalLink />
+                </a>
+              </Button>
+            ) : null}
+            <Button onClick={() => setOpen((value) => !value)}>
+              {open ? <X /> : <Plus />}{open ? "Cancel" : "New post"}
+            </Button>
+          </>
+        }
+      />
 
       {open ? (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
+          onSubmit={(event) => {
+            event.preventDefault();
             createMut.mutate({ title, slug: slug || slugify(title) });
           }}
-          className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]"
+          className="mb-8 rounded-lg border bg-card p-5"
         >
-          <input
-            required
-            placeholder="Post title"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (!slugTouched) setSlug(slugify(e.target.value));
-            }}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-          <input
-            required
-            placeholder="post-slug"
-            value={slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setSlug(e.target.value);
-            }}
-            pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
-          />
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {createMut.isPending ? "Creating…" : "Create"}
-          </button>
-          {createMut.error ? (
-            <p className="col-span-full text-xs text-destructive">
-              {(createMut.error as Error).message}
-            </p>
-          ) : null}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="post-title">Post title</Label>
+              <Input
+                id="post-title"
+                autoFocus
+                required
+                placeholder="Post title"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  if (!slugTouched) setSlug(slugify(event.target.value));
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="post-slug">Post address</Label>
+              <Input
+                id="post-slug"
+                required
+                placeholder="post-slug"
+                value={slug}
+                onChange={(event) => {
+                  setSlugTouched(true);
+                  setSlug(event.target.value);
+                }}
+                pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground">Use lowercase letters, numbers, and dashes.</p>
+            </div>
+          </div>
+          {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
+          <div className="mt-5 flex justify-end border-t pt-4">
+            <Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create post"}</Button>
+          </div>
         </form>
       ) : null}
 
       {postsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <div className="h-64 animate-pulse rounded-lg border bg-card" aria-label="Loading blog posts" />
       ) : postsQuery.error ? (
-        <p className="text-sm text-destructive">{(postsQuery.error as Error).message}</p>
-      ) : posts.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="text-sm text-muted-foreground">No posts yet.</p>
+        <div role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">
+          {(postsQuery.error as Error).message}
         </div>
+      ) : posts.length === 0 ? (
+        <EmptyState
+          icon={BookOpenText}
+          title="No posts yet"
+          description="Create your first post, then publish it when it is ready for visitors."
+          action={<Button onClick={() => setOpen(true)}><Plus />New post</Button>}
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="border-b bg-muted/35 text-left text-xs font-medium text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5">Title</th>
-                <th className="px-4 py-2.5">Slug</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5" />
+                <th scope="col" className="px-4 py-3">Title</th>
+                <th scope="col" className="px-4 py-3">Address</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {posts.map((p) => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-accent/40">
-                  <td className="px-4 py-3 font-medium">{p.title}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">/blog/{p.slug}</td>
-                  <td className="px-4 py-3">
-                    {p.status === "published" ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Published
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                        Draft
-                      </span>
-                    )}
+              {posts.map((post) => (
+                <tr key={post.id} className="border-b transition-colors last:border-0 hover:bg-muted/25">
+                  <td className="px-4 py-3.5 font-medium">{post.title}</td>
+                  <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">/blog/{post.slug}</td>
+                  <td className="px-4 py-3.5">
+                    <Badge variant={post.status === "published" ? "success" : "warning"}>
+                      {post.status === "published" ? "Published" : "Draft"}
+                    </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3.5">
                     <div className="flex justify-end gap-2">
-                      <Link
-                        to="/sites/$siteId/blog/$postId/edit"
-                        params={{ siteId, postId: p.id }}
-                        className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
+                      <Button asChild size="sm" variant="outline">
+                        <Link to="/sites/$siteId/blog/$postId/edit" params={{ siteId, postId: post.id }}>Edit</Link>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={publishMut.isPending || unpublishMut.isPending}
+                        onClick={() => post.status === "published" ? unpublishMut.mutate(post.id) : publishMut.mutate(post.id)}
                       >
-                        Edit
-                      </Link>
-                      {p.status === "published" ? (
-                        <button
-                          onClick={() => unpubMut.mutate(p.id)}
-                          className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-                        >
-                          Unpublish
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => pubMut.mutate(p.id)}
-                          className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-                        >
-                          Publish
-                        </button>
-                      )}
-                      <button
-                        onClick={() => {
-                          if (confirm(`Delete post "${p.title}"?`)) deleteMut.mutate(p.id);
-                        }}
-                        className="rounded-md border border-destructive/40 px-2.5 py-1 text-xs text-destructive hover:bg-destructive/10"
+                        {post.status === "published" ? "Unpublish" : "Publish"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => { if (confirm(`Delete post "${post.title}"?`)) deleteMut.mutate(post.id); }}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
