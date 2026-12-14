@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Puck, type Data } from "@measured/puck";
-import puckCss from "@measured/puck/puck.css?url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ExternalLink, History, LoaderCircle, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/sites/$siteId/pages/$pageI
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "stylesheet", href: puckCss }],
+    links: [{ rel: "stylesheet", href: "/vendor/puck.css" }],
   }),
   component: EditPage,
 });

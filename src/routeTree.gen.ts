@@ -9,52 +9,47 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SSiteSlugIndexRouteImport } from './routes/s.$siteSlug.index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
-import { Route as SSiteSlugSplatRouteImport } from './routes/s.$siteSlug.$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as SSiteSlugShopIndexRouteImport } from './routes/s.$siteSlug.shop.index'
-import { Route as SSiteSlugBlogIndexRouteImport } from './routes/s.$siteSlug.blog.index'
-import { Route as SSiteSlugShopSlugRouteImport } from './routes/s.$siteSlug.shop.$slug'
-import { Route as SSiteSlugFFormKeyRouteImport } from './routes/s.$siteSlug.f.$formKey'
-import { Route as SSiteSlugBlogSlugRouteImport } from './routes/s.$siteSlug.blog.$slug'
+import { Route as SSiteSlugIndexRouteImport } from './routes/s.$siteSlug.index'
+import { Route as SSiteSlugSplatRouteImport } from './routes/s.$siteSlug.$'
 import { Route as AuthenticatedSitesSiteIdEditRouteImport } from './routes/_authenticated/sites.$siteId.edit'
-import { Route as AuthenticatedSitesSiteIdWorkflowsIndexRouteImport } from './routes/_authenticated/sites.$siteId.workflows.index'
-import { Route as AuthenticatedSitesSiteIdProductsIndexRouteImport } from './routes/_authenticated/sites.$siteId.products.index'
-import { Route as AuthenticatedSitesSiteIdPagesIndexRouteImport } from './routes/_authenticated/sites.$siteId.pages.index'
-import { Route as AuthenticatedSitesSiteIdOrdersIndexRouteImport } from './routes/_authenticated/sites.$siteId.orders.index'
-import { Route as AuthenticatedSitesSiteIdMenusIndexRouteImport } from './routes/_authenticated/sites.$siteId.menus.index'
-import { Route as AuthenticatedSitesSiteIdIntegrationsIndexRouteImport } from './routes/_authenticated/sites.$siteId.integrations.index'
-import { Route as AuthenticatedSitesSiteIdFormsIndexRouteImport } from './routes/_authenticated/sites.$siteId.forms.index'
-import { Route as AuthenticatedSitesSiteIdBlogIndexRouteImport } from './routes/_authenticated/sites.$siteId.blog.index'
-import { Route as AuthenticatedSitesSiteIdAuditIndexRouteImport } from './routes/_authenticated/sites.$siteId.audit.index'
+import { Route as SSiteSlugBlogIndexRouteImport } from './routes/s.$siteSlug.blog.index'
+import { Route as SSiteSlugBlogSlugRouteImport } from './routes/s.$siteSlug.blog.$slug'
+import { Route as SSiteSlugFFormKeyRouteImport } from './routes/s.$siteSlug.f.$formKey'
+import { Route as SSiteSlugShopIndexRouteImport } from './routes/s.$siteSlug.shop.index'
+import { Route as SSiteSlugShopSlugRouteImport } from './routes/s.$siteSlug.shop.$slug'
 import { Route as AuthenticatedSitesSiteIdAiIndexRouteImport } from './routes/_authenticated/sites.$siteId.ai.index'
-import { Route as AuthenticatedSitesSiteIdProductsProductIdEditRouteImport } from './routes/_authenticated/sites.$siteId.products.$productId.edit'
-import { Route as AuthenticatedSitesSiteIdPagesPageIdEditRouteImport } from './routes/_authenticated/sites.$siteId.pages.$pageId.edit'
-import { Route as AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport } from './routes/_authenticated/sites.$siteId.forms.$formId.submissions'
-import { Route as AuthenticatedSitesSiteIdFormsFormIdEditRouteImport } from './routes/_authenticated/sites.$siteId.forms.$formId.edit'
+import { Route as AuthenticatedSitesSiteIdAuditIndexRouteImport } from './routes/_authenticated/sites.$siteId.audit.index'
+import { Route as AuthenticatedSitesSiteIdBlogIndexRouteImport } from './routes/_authenticated/sites.$siteId.blog.index'
+import { Route as AuthenticatedSitesSiteIdFormsIndexRouteImport } from './routes/_authenticated/sites.$siteId.forms.index'
+import { Route as AuthenticatedSitesSiteIdIntegrationsIndexRouteImport } from './routes/_authenticated/sites.$siteId.integrations.index'
+import { Route as AuthenticatedSitesSiteIdMenusIndexRouteImport } from './routes/_authenticated/sites.$siteId.menus.index'
+import { Route as AuthenticatedSitesSiteIdOrdersIndexRouteImport } from './routes/_authenticated/sites.$siteId.orders.index'
+import { Route as AuthenticatedSitesSiteIdPagesIndexRouteImport } from './routes/_authenticated/sites.$siteId.pages.index'
+import { Route as AuthenticatedSitesSiteIdProductsIndexRouteImport } from './routes/_authenticated/sites.$siteId.products.index'
+import { Route as AuthenticatedSitesSiteIdWorkflowsIndexRouteImport } from './routes/_authenticated/sites.$siteId.workflows.index'
 import { Route as AuthenticatedSitesSiteIdBlogPostIdEditRouteImport } from './routes/_authenticated/sites.$siteId.blog.$postId.edit'
+import { Route as AuthenticatedSitesSiteIdFormsFormIdEditRouteImport } from './routes/_authenticated/sites.$siteId.forms.$formId.edit'
+import { Route as AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport } from './routes/_authenticated/sites.$siteId.forms.$formId.submissions'
+import { Route as AuthenticatedSitesSiteIdPagesPageIdEditRouteImport } from './routes/_authenticated/sites.$siteId.pages.$pageId.edit'
+import { Route as AuthenticatedSitesSiteIdProductsProductIdEditRouteImport } from './routes/_authenticated/sites.$siteId.products.$productId.edit'
 
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SSiteSlugIndexRoute = SSiteSlugIndexRouteImport.update({
-  id: '/s/$siteSlug/',
-  path: '/s/$siteSlug/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardIndexRoute =
@@ -63,39 +58,19 @@ const AuthenticatedDashboardIndexRoute =
     path: '/dashboard/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const SSiteSlugSplatRoute = SSiteSlugSplatRouteImport.update({
-  id: '/s/$siteSlug/$',
-  path: '/s/$siteSlug/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SSiteSlugShopIndexRoute = SSiteSlugShopIndexRouteImport.update({
-  id: '/s/$siteSlug/shop/',
-  path: '/s/$siteSlug/shop/',
+const SSiteSlugIndexRoute = SSiteSlugIndexRouteImport.update({
+  id: '/s/$siteSlug/',
+  path: '/s/$siteSlug/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SSiteSlugBlogIndexRoute = SSiteSlugBlogIndexRouteImport.update({
-  id: '/s/$siteSlug/blog/',
-  path: '/s/$siteSlug/blog/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SSiteSlugShopSlugRoute = SSiteSlugShopSlugRouteImport.update({
-  id: '/s/$siteSlug/shop/$slug',
-  path: '/s/$siteSlug/shop/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SSiteSlugFFormKeyRoute = SSiteSlugFFormKeyRouteImport.update({
-  id: '/s/$siteSlug/f/$formKey',
-  path: '/s/$siteSlug/f/$formKey',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SSiteSlugBlogSlugRoute = SSiteSlugBlogSlugRouteImport.update({
-  id: '/s/$siteSlug/blog/$slug',
-  path: '/s/$siteSlug/blog/$slug',
+const SSiteSlugSplatRoute = SSiteSlugSplatRouteImport.update({
+  id: '/s/$siteSlug/$',
+  path: '/s/$siteSlug/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSitesSiteIdEditRoute =
@@ -104,52 +79,35 @@ const AuthenticatedSitesSiteIdEditRoute =
     path: '/sites/$siteId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdWorkflowsIndexRoute =
-  AuthenticatedSitesSiteIdWorkflowsIndexRouteImport.update({
-    id: '/sites/$siteId/workflows/',
-    path: '/sites/$siteId/workflows/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdProductsIndexRoute =
-  AuthenticatedSitesSiteIdProductsIndexRouteImport.update({
-    id: '/sites/$siteId/products/',
-    path: '/sites/$siteId/products/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdPagesIndexRoute =
-  AuthenticatedSitesSiteIdPagesIndexRouteImport.update({
-    id: '/sites/$siteId/pages/',
-    path: '/sites/$siteId/pages/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdOrdersIndexRoute =
-  AuthenticatedSitesSiteIdOrdersIndexRouteImport.update({
-    id: '/sites/$siteId/orders/',
-    path: '/sites/$siteId/orders/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdMenusIndexRoute =
-  AuthenticatedSitesSiteIdMenusIndexRouteImport.update({
-    id: '/sites/$siteId/menus/',
-    path: '/sites/$siteId/menus/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdIntegrationsIndexRoute =
-  AuthenticatedSitesSiteIdIntegrationsIndexRouteImport.update({
-    id: '/sites/$siteId/integrations/',
-    path: '/sites/$siteId/integrations/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdFormsIndexRoute =
-  AuthenticatedSitesSiteIdFormsIndexRouteImport.update({
-    id: '/sites/$siteId/forms/',
-    path: '/sites/$siteId/forms/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSitesSiteIdBlogIndexRoute =
-  AuthenticatedSitesSiteIdBlogIndexRouteImport.update({
-    id: '/sites/$siteId/blog/',
-    path: '/sites/$siteId/blog/',
+const SSiteSlugBlogIndexRoute = SSiteSlugBlogIndexRouteImport.update({
+  id: '/s/$siteSlug/blog/',
+  path: '/s/$siteSlug/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSiteSlugBlogSlugRoute = SSiteSlugBlogSlugRouteImport.update({
+  id: '/s/$siteSlug/blog/$slug',
+  path: '/s/$siteSlug/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSiteSlugFFormKeyRoute = SSiteSlugFFormKeyRouteImport.update({
+  id: '/s/$siteSlug/f/$formKey',
+  path: '/s/$siteSlug/f/$formKey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSiteSlugShopIndexRoute = SSiteSlugShopIndexRouteImport.update({
+  id: '/s/$siteSlug/shop/',
+  path: '/s/$siteSlug/shop/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSiteSlugShopSlugRoute = SSiteSlugShopSlugRouteImport.update({
+  id: '/s/$siteSlug/shop/$slug',
+  path: '/s/$siteSlug/shop/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSitesSiteIdAiIndexRoute =
+  AuthenticatedSitesSiteIdAiIndexRouteImport.update({
+    id: '/sites/$siteId/ai/',
+    path: '/sites/$siteId/ai/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSitesSiteIdAuditIndexRoute =
@@ -158,28 +116,58 @@ const AuthenticatedSitesSiteIdAuditIndexRoute =
     path: '/sites/$siteId/audit/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdAiIndexRoute =
-  AuthenticatedSitesSiteIdAiIndexRouteImport.update({
-    id: '/sites/$siteId/ai/',
-    path: '/sites/$siteId/ai/',
+const AuthenticatedSitesSiteIdBlogIndexRoute =
+  AuthenticatedSitesSiteIdBlogIndexRouteImport.update({
+    id: '/sites/$siteId/blog/',
+    path: '/sites/$siteId/blog/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdProductsProductIdEditRoute =
-  AuthenticatedSitesSiteIdProductsProductIdEditRouteImport.update({
-    id: '/sites/$siteId/products/$productId/edit',
-    path: '/sites/$siteId/products/$productId/edit',
+const AuthenticatedSitesSiteIdFormsIndexRoute =
+  AuthenticatedSitesSiteIdFormsIndexRouteImport.update({
+    id: '/sites/$siteId/forms/',
+    path: '/sites/$siteId/forms/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdPagesPageIdEditRoute =
-  AuthenticatedSitesSiteIdPagesPageIdEditRouteImport.update({
-    id: '/sites/$siteId/pages/$pageId/edit',
-    path: '/sites/$siteId/pages/$pageId/edit',
+const AuthenticatedSitesSiteIdIntegrationsIndexRoute =
+  AuthenticatedSitesSiteIdIntegrationsIndexRouteImport.update({
+    id: '/sites/$siteId/integrations/',
+    path: '/sites/$siteId/integrations/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdFormsFormIdSubmissionsRoute =
-  AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport.update({
-    id: '/sites/$siteId/forms/$formId/submissions',
-    path: '/sites/$siteId/forms/$formId/submissions',
+const AuthenticatedSitesSiteIdMenusIndexRoute =
+  AuthenticatedSitesSiteIdMenusIndexRouteImport.update({
+    id: '/sites/$siteId/menus/',
+    path: '/sites/$siteId/menus/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdOrdersIndexRoute =
+  AuthenticatedSitesSiteIdOrdersIndexRouteImport.update({
+    id: '/sites/$siteId/orders/',
+    path: '/sites/$siteId/orders/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdPagesIndexRoute =
+  AuthenticatedSitesSiteIdPagesIndexRouteImport.update({
+    id: '/sites/$siteId/pages/',
+    path: '/sites/$siteId/pages/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdProductsIndexRoute =
+  AuthenticatedSitesSiteIdProductsIndexRouteImport.update({
+    id: '/sites/$siteId/products/',
+    path: '/sites/$siteId/products/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdWorkflowsIndexRoute =
+  AuthenticatedSitesSiteIdWorkflowsIndexRouteImport.update({
+    id: '/sites/$siteId/workflows/',
+    path: '/sites/$siteId/workflows/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdBlogPostIdEditRoute =
+  AuthenticatedSitesSiteIdBlogPostIdEditRouteImport.update({
+    id: '/sites/$siteId/blog/$postId/edit',
+    path: '/sites/$siteId/blog/$postId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSitesSiteIdFormsFormIdEditRoute =
@@ -188,10 +176,22 @@ const AuthenticatedSitesSiteIdFormsFormIdEditRoute =
     path: '/sites/$siteId/forms/$formId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSitesSiteIdBlogPostIdEditRoute =
-  AuthenticatedSitesSiteIdBlogPostIdEditRouteImport.update({
-    id: '/sites/$siteId/blog/$postId/edit',
-    path: '/sites/$siteId/blog/$postId/edit',
+const AuthenticatedSitesSiteIdFormsFormIdSubmissionsRoute =
+  AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport.update({
+    id: '/sites/$siteId/forms/$formId/submissions',
+    path: '/sites/$siteId/forms/$formId/submissions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdPagesPageIdEditRoute =
+  AuthenticatedSitesSiteIdPagesPageIdEditRouteImport.update({
+    id: '/sites/$siteId/pages/$pageId/edit',
+    path: '/sites/$siteId/pages/$pageId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSitesSiteIdProductsProductIdEditRoute =
+  AuthenticatedSitesSiteIdProductsProductIdEditRouteImport.update({
+    id: '/sites/$siteId/products/$productId/edit',
+    path: '/sites/$siteId/products/$productId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -391,11 +391,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -405,18 +405,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/s/$siteSlug/': {
-      id: '/s/$siteSlug/'
-      path: '/s/$siteSlug'
-      fullPath: '/s/$siteSlug/'
-      preLoaderRoute: typeof SSiteSlugIndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/': {
@@ -426,13 +419,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/s/$siteSlug/$': {
-      id: '/s/$siteSlug/$'
-      path: '/s/$siteSlug/$'
-      fullPath: '/s/$siteSlug/$'
-      preLoaderRoute: typeof SSiteSlugSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -440,39 +426,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/s/$siteSlug/shop/': {
-      id: '/s/$siteSlug/shop/'
-      path: '/s/$siteSlug/shop'
-      fullPath: '/s/$siteSlug/shop/'
-      preLoaderRoute: typeof SSiteSlugShopIndexRouteImport
+    '/s/$siteSlug/': {
+      id: '/s/$siteSlug/'
+      path: '/s/$siteSlug'
+      fullPath: '/s/$siteSlug/'
+      preLoaderRoute: typeof SSiteSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/s/$siteSlug/blog/': {
-      id: '/s/$siteSlug/blog/'
-      path: '/s/$siteSlug/blog'
-      fullPath: '/s/$siteSlug/blog/'
-      preLoaderRoute: typeof SSiteSlugBlogIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/s/$siteSlug/shop/$slug': {
-      id: '/s/$siteSlug/shop/$slug'
-      path: '/s/$siteSlug/shop/$slug'
-      fullPath: '/s/$siteSlug/shop/$slug'
-      preLoaderRoute: typeof SSiteSlugShopSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/s/$siteSlug/f/$formKey': {
-      id: '/s/$siteSlug/f/$formKey'
-      path: '/s/$siteSlug/f/$formKey'
-      fullPath: '/s/$siteSlug/f/$formKey'
-      preLoaderRoute: typeof SSiteSlugFFormKeyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/s/$siteSlug/blog/$slug': {
-      id: '/s/$siteSlug/blog/$slug'
-      path: '/s/$siteSlug/blog/$slug'
-      fullPath: '/s/$siteSlug/blog/$slug'
-      preLoaderRoute: typeof SSiteSlugBlogSlugRouteImport
+    '/s/$siteSlug/$': {
+      id: '/s/$siteSlug/$'
+      path: '/s/$siteSlug/$'
+      fullPath: '/s/$siteSlug/$'
+      preLoaderRoute: typeof SSiteSlugSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/sites/$siteId/edit': {
@@ -482,60 +447,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSitesSiteIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/workflows/': {
-      id: '/_authenticated/sites/$siteId/workflows/'
-      path: '/sites/$siteId/workflows'
-      fullPath: '/sites/$siteId/workflows/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdWorkflowsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/s/$siteSlug/blog/': {
+      id: '/s/$siteSlug/blog/'
+      path: '/s/$siteSlug/blog'
+      fullPath: '/s/$siteSlug/blog/'
+      preLoaderRoute: typeof SSiteSlugBlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/sites/$siteId/products/': {
-      id: '/_authenticated/sites/$siteId/products/'
-      path: '/sites/$siteId/products'
-      fullPath: '/sites/$siteId/products/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdProductsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/s/$siteSlug/blog/$slug': {
+      id: '/s/$siteSlug/blog/$slug'
+      path: '/s/$siteSlug/blog/$slug'
+      fullPath: '/s/$siteSlug/blog/$slug'
+      preLoaderRoute: typeof SSiteSlugBlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/sites/$siteId/pages/': {
-      id: '/_authenticated/sites/$siteId/pages/'
-      path: '/sites/$siteId/pages'
-      fullPath: '/sites/$siteId/pages/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdPagesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/s/$siteSlug/f/$formKey': {
+      id: '/s/$siteSlug/f/$formKey'
+      path: '/s/$siteSlug/f/$formKey'
+      fullPath: '/s/$siteSlug/f/$formKey'
+      preLoaderRoute: typeof SSiteSlugFFormKeyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/sites/$siteId/orders/': {
-      id: '/_authenticated/sites/$siteId/orders/'
-      path: '/sites/$siteId/orders'
-      fullPath: '/sites/$siteId/orders/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdOrdersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/s/$siteSlug/shop/': {
+      id: '/s/$siteSlug/shop/'
+      path: '/s/$siteSlug/shop'
+      fullPath: '/s/$siteSlug/shop/'
+      preLoaderRoute: typeof SSiteSlugShopIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/sites/$siteId/menus/': {
-      id: '/_authenticated/sites/$siteId/menus/'
-      path: '/sites/$siteId/menus'
-      fullPath: '/sites/$siteId/menus/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdMenusIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/s/$siteSlug/shop/$slug': {
+      id: '/s/$siteSlug/shop/$slug'
+      path: '/s/$siteSlug/shop/$slug'
+      fullPath: '/s/$siteSlug/shop/$slug'
+      preLoaderRoute: typeof SSiteSlugShopSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/sites/$siteId/integrations/': {
-      id: '/_authenticated/sites/$siteId/integrations/'
-      path: '/sites/$siteId/integrations'
-      fullPath: '/sites/$siteId/integrations/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdIntegrationsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/sites/$siteId/forms/': {
-      id: '/_authenticated/sites/$siteId/forms/'
-      path: '/sites/$siteId/forms'
-      fullPath: '/sites/$siteId/forms/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdFormsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/sites/$siteId/blog/': {
-      id: '/_authenticated/sites/$siteId/blog/'
-      path: '/sites/$siteId/blog'
-      fullPath: '/sites/$siteId/blog/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdBlogIndexRouteImport
+    '/_authenticated/sites/$siteId/ai/': {
+      id: '/_authenticated/sites/$siteId/ai/'
+      path: '/sites/$siteId/ai'
+      fullPath: '/sites/$siteId/ai/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdAiIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/sites/$siteId/audit/': {
@@ -545,32 +496,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSitesSiteIdAuditIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/ai/': {
-      id: '/_authenticated/sites/$siteId/ai/'
-      path: '/sites/$siteId/ai'
-      fullPath: '/sites/$siteId/ai/'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdAiIndexRouteImport
+    '/_authenticated/sites/$siteId/blog/': {
+      id: '/_authenticated/sites/$siteId/blog/'
+      path: '/sites/$siteId/blog'
+      fullPath: '/sites/$siteId/blog/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdBlogIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/products/$productId/edit': {
-      id: '/_authenticated/sites/$siteId/products/$productId/edit'
-      path: '/sites/$siteId/products/$productId/edit'
-      fullPath: '/sites/$siteId/products/$productId/edit'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdProductsProductIdEditRouteImport
+    '/_authenticated/sites/$siteId/forms/': {
+      id: '/_authenticated/sites/$siteId/forms/'
+      path: '/sites/$siteId/forms'
+      fullPath: '/sites/$siteId/forms/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdFormsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/pages/$pageId/edit': {
-      id: '/_authenticated/sites/$siteId/pages/$pageId/edit'
-      path: '/sites/$siteId/pages/$pageId/edit'
-      fullPath: '/sites/$siteId/pages/$pageId/edit'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdPagesPageIdEditRouteImport
+    '/_authenticated/sites/$siteId/integrations/': {
+      id: '/_authenticated/sites/$siteId/integrations/'
+      path: '/sites/$siteId/integrations'
+      fullPath: '/sites/$siteId/integrations/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdIntegrationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/forms/$formId/submissions': {
-      id: '/_authenticated/sites/$siteId/forms/$formId/submissions'
-      path: '/sites/$siteId/forms/$formId/submissions'
-      fullPath: '/sites/$siteId/forms/$formId/submissions'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport
+    '/_authenticated/sites/$siteId/menus/': {
+      id: '/_authenticated/sites/$siteId/menus/'
+      path: '/sites/$siteId/menus'
+      fullPath: '/sites/$siteId/menus/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdMenusIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/orders/': {
+      id: '/_authenticated/sites/$siteId/orders/'
+      path: '/sites/$siteId/orders'
+      fullPath: '/sites/$siteId/orders/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdOrdersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/pages/': {
+      id: '/_authenticated/sites/$siteId/pages/'
+      path: '/sites/$siteId/pages'
+      fullPath: '/sites/$siteId/pages/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdPagesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/products/': {
+      id: '/_authenticated/sites/$siteId/products/'
+      path: '/sites/$siteId/products'
+      fullPath: '/sites/$siteId/products/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/workflows/': {
+      id: '/_authenticated/sites/$siteId/workflows/'
+      path: '/sites/$siteId/workflows'
+      fullPath: '/sites/$siteId/workflows/'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdWorkflowsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/blog/$postId/edit': {
+      id: '/_authenticated/sites/$siteId/blog/$postId/edit'
+      path: '/sites/$siteId/blog/$postId/edit'
+      fullPath: '/sites/$siteId/blog/$postId/edit'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdBlogPostIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/sites/$siteId/forms/$formId/edit': {
@@ -580,11 +566,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSitesSiteIdFormsFormIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sites/$siteId/blog/$postId/edit': {
-      id: '/_authenticated/sites/$siteId/blog/$postId/edit'
-      path: '/sites/$siteId/blog/$postId/edit'
-      fullPath: '/sites/$siteId/blog/$postId/edit'
-      preLoaderRoute: typeof AuthenticatedSitesSiteIdBlogPostIdEditRouteImport
+    '/_authenticated/sites/$siteId/forms/$formId/submissions': {
+      id: '/_authenticated/sites/$siteId/forms/$formId/submissions'
+      path: '/sites/$siteId/forms/$formId/submissions'
+      fullPath: '/sites/$siteId/forms/$formId/submissions'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdFormsFormIdSubmissionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/pages/$pageId/edit': {
+      id: '/_authenticated/sites/$siteId/pages/$pageId/edit'
+      path: '/sites/$siteId/pages/$pageId/edit'
+      fullPath: '/sites/$siteId/pages/$pageId/edit'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdPagesPageIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sites/$siteId/products/$productId/edit': {
+      id: '/_authenticated/sites/$siteId/products/$productId/edit'
+      path: '/sites/$siteId/products/$productId/edit'
+      fullPath: '/sites/$siteId/products/$productId/edit'
+      preLoaderRoute: typeof AuthenticatedSitesSiteIdProductsProductIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
