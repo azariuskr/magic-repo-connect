@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, CircleAlert, ExternalLink, GripVertical, Menu, Plus, Trash2, X } from "lucide-react";
 import { getSite } from "@/lib/sites.functions";
 import { listPages } from "@/lib/pages.functions";
 import {
@@ -13,8 +14,26 @@ import {
   setMenuSlot,
 } from "@/lib/menus.functions";
 import { PRESETS, themeToVars, type SiteTheme } from "@/lib/theme";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/menus/")({
+  head: () => ({
+    meta: [
+      { title: "Navigation menus — Sitebuilder" },
+      { name: "description", content: "Arrange header and footer links and preview your website navigation." },
+      { property: "og:title", content: "Navigation menus in Sitebuilder" },
+      { property: "og:description", content: "Build, reorder, publish, and preview your website menus." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: MenusPage,
 });
 
@@ -113,38 +132,12 @@ function MenusPage() {
   }, [previewPreset, siteTheme]);
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0">
-      <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <Link to="/dashboard" className="hover:underline">All sites</Link>
-        <span>/</span>
-        <Link
-          to="/sites/$siteId/pages"
-          params={{ siteId }}
-          className="hover:underline"
-        >
-          {site?.name ?? "…"}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">Menus</span>
-      </div>
-
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Menus</h1>
-          <p className="text-sm text-muted-foreground">
-            The menu with key <code className="font-mono">primary</code> renders in the site header.
-            Use <code className="font-mono">footer</code> for the footer.
-          </p>
-        </div>
-        <button
-          onClick={() => setNewOpen((v) => !v)}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          New menu
-        </button>
-      </div>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Navigation"
+        description="Arrange the links in your header and footer, then publish them when they are ready."
+        actions={<Button onClick={() => setNewOpen((value) => !value)}>{newOpen ? <X /> : <Plus />}{newOpen ? "Cancel" : "New menu"}</Button>}
+      />
 
       {newOpen ? (
         <form
@@ -161,83 +154,52 @@ function MenusPage() {
               },
             );
           }}
-          className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]"
+          className="mb-8 rounded-lg border bg-card p-5"
         >
-          <input
-            required
-            placeholder="key (primary / footer / legal)"
-            value={newKey}
-            onChange={(e) => setNewKey(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
-          />
-          <input
-            required
-            placeholder="Label"
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {createMut.isPending ? "Creating…" : "Create"}
-          </button>
-          {createMut.error ? (
-            <p className="col-span-full text-xs text-destructive">
-              {(createMut.error as Error).message}
-            </p>
-          ) : null}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="menu-key">Menu key</Label>
+              <Input id="menu-key" required placeholder="primary, footer, or legal" value={newKey} onChange={(e) => setNewKey(e.target.value)} className="font-mono" />
+              <p className="text-xs text-muted-foreground">Use primary for the header or footer for the footer.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="menu-label">Menu name</Label>
+              <Input id="menu-label" required placeholder="Primary navigation" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+            </div>
+          </div>
+          {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
+          <div className="mt-5 flex justify-end border-t pt-4"><Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create menu"}</Button></div>
         </form>
       ) : null}
 
-      {menusQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : menus.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
-          <p className="text-sm text-muted-foreground">
-            No menus yet. Create a menu with key <code>primary</code> to customize the site header.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {menus.map((menu) => (
-            <MenuEditor
-              key={menu.id}
-              menu={menu}
-              pages={pages}
-              onItemsChange={getItemsChangeHandler(menu.id)}
-              onSave={(items) =>
-                replaceFn({ data: { menuId: menu.id, items } }).then(() =>
-                  qc.invalidateQueries({ queryKey: ["menus", siteId] }),
-                )
-              }
-              onSetSlot={(slot) =>
-                setMenuSlotFn({ data: { id: menu.id, slot } }).then(() =>
-                  qc.invalidateQueries({ queryKey: ["menus", siteId] }),
-                )
-              }
-              onTogglePublished={(isPublished) =>
-                setPublishedFn({ data: { id: menu.id, isPublished } }).then(() =>
-                  qc.invalidateQueries({ queryKey: ["menus", siteId] }),
-                )
-              }
-              onDelete={() => {
-                if (confirm(`Delete menu "${menu.label}"?`)) deleteMut.mutate(menu.id);
-              }}
-            />
-          ))}
-        </div>
-      )}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0">
+          {menusQuery.isLoading ? (
+            <div className="h-72 animate-pulse rounded-lg border bg-card" aria-label="Loading menus" />
+          ) : menusQuery.error ? (
+            <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">{(menusQuery.error as Error).message}</p>
+          ) : menus.length === 0 ? (
+            <EmptyState icon={Menu} title="No menus yet" description="Create a primary menu to customize your website header, or a footer menu for footer links." action={<Button onClick={() => setNewOpen(true)}><Plus />New menu</Button>} />
+          ) : (
+            <div className="space-y-6">
+              {menus.map((menu) => (
+                <MenuEditor
+                  key={menu.id}
+                  menu={menu}
+                  pages={pages}
+                  onItemsChange={getItemsChangeHandler(menu.id)}
+                  onSave={(items) => replaceFn({ data: { menuId: menu.id, items } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
+                  onSetSlot={(slot) => setMenuSlotFn({ data: { id: menu.id, slot } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
+                  onTogglePublished={(isPublished) => setPublishedFn({ data: { id: menu.id, isPublished } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
+                  onDelete={() => { if (confirm(`Delete menu "${menu.label}"?`)) deleteMut.mutate(menu.id); }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start space-y-3">
-          <ThemePicker
-            value={previewPreset}
-            onChange={setPreviewPreset}
-            sitePresetName={siteTheme?.preset}
-          />
+        <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start" aria-label="Menu preview controls">
+          <ThemePicker value={previewPreset} onChange={setPreviewPreset} sitePresetName={siteTheme?.preset} />
           <MenuPreview
             siteName={site?.name ?? "Your site"}
             siteSlug={site?.slug ?? ""}

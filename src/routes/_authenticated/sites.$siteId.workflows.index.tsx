@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { getSite } from "@/lib/sites.functions";
+import { ListPlus, Plus, Trash2, Webhook, Workflow, X } from "lucide-react";
 import { listAccounts } from "@/lib/integrations.functions";
 import {
   KNOWN_EVENT_TYPES,
@@ -14,8 +14,25 @@ import {
   saveWorkflow,
   type KnownEventType,
 } from "@/lib/workflows.functions";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/workflows/")({
+  head: () => ({
+    meta: [
+      { title: "Workflows — Sitebuilder" },
+      { name: "description", content: "Automate website actions when orders, forms, or blog events happen." },
+      { property: "og:title", content: "Website workflows in Sitebuilder" },
+      { property: "og:description", content: "Create automatic steps for important website events and review their runs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: WorkflowsIndex,
 });
 
@@ -46,16 +63,10 @@ function newStepId() {
 function WorkflowsIndex() {
   const { siteId } = Route.useParams();
   const qc = useQueryClient();
-
-  const getSiteFn = useServerFn(getSite);
   const listFn = useServerFn(listWorkflows);
   const createFn = useServerFn(createWorkflow);
   const deleteFn = useServerFn(deleteWorkflow);
 
-  const siteQuery = useQuery({
-    queryKey: ["site", siteId],
-    queryFn: () => getSiteFn({ data: { id: siteId } }),
-  });
   const listQuery = useQuery({
     queryKey: ["workflows", siteId],
     queryFn: () => listFn({ data: { siteId } }),
@@ -67,8 +78,7 @@ function WorkflowsIndex() {
   const [newEvent, setNewEvent] = useState<KnownEventType>("order.created");
 
   const createMut = useMutation({
-    mutationFn: (input: { name: string; eventType: KnownEventType }) =>
-      createFn({ data: { siteId, ...input } }),
+    mutationFn: (input: { name: string; eventType: KnownEventType }) => createFn({ data: { siteId, ...input } }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["workflows", siteId] });
       setCreating(false);
@@ -84,35 +94,15 @@ function WorkflowsIndex() {
     },
   });
 
-  const site = siteQuery.data;
   const list = listQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <Link to="/dashboard" className="hover:underline">All sites</Link>
-        <span>/</span>
-        <Link to="/sites/$siteId/pages" params={{ siteId }} className="hover:underline">
-          {site?.name ?? "…"}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">Workflows</span>
-      </div>
-
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Workflows</h1>
-          <p className="text-sm text-muted-foreground">
-            Run steps automatically when something happens on your site.
-          </p>
-        </div>
-        <button
-          onClick={() => setCreating((v) => !v)}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          New workflow
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Workflows"
+        description="Run steps automatically when something happens on your website."
+        actions={<Button onClick={() => setCreating((value) => !value)}>{creating ? <X /> : <Plus />}{creating ? "Cancel" : "New workflow"}</Button>}
+      />
 
       {creating ? (
         <form
@@ -121,121 +111,86 @@ function WorkflowsIndex() {
             if (!newName.trim()) return;
             createMut.mutate({ name: newName.trim(), eventType: newEvent });
           }}
-          className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]"
+          className="mb-8 rounded-lg border bg-card p-5"
         >
-          <input
-            required
-            placeholder="Workflow name"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-          <select
-            value={newEvent}
-            onChange={(e) => setNewEvent(e.target.value as KnownEventType)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          >
-            {KNOWN_EVENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                When {EVENT_LABELS[t]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {createMut.isPending ? "Creating…" : "Create"}
-          </button>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="workflow-name">Workflow name</Label>
+              <Input id="workflow-name" autoFocus required placeholder="Notify me about new orders" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="workflow-event">Trigger</Label>
+              <NativeSelect id="workflow-event" value={newEvent} onChange={(e) => setNewEvent(e.target.value as KnownEventType)}>
+                {KNOWN_EVENT_TYPES.map((type) => <option key={type} value={type}>When {EVENT_LABELS[type].toLowerCase()}</option>)}
+              </NativeSelect>
+            </div>
+          </div>
+          {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
+          <div className="mt-5 flex justify-end border-t pt-4">
+            <Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create workflow"}</Button>
+          </div>
         </form>
       ) : null}
 
-      <div className="grid gap-6 md:grid-cols-[280px_1fr]">
-        <aside className="rounded-lg border bg-card">
-          {listQuery.isLoading ? (
-            <p className="p-4 text-sm text-muted-foreground">Loading…</p>
-          ) : list.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No workflows yet.</p>
-          ) : (
+      {listQuery.isLoading ? (
+        <div className="h-72 animate-pulse rounded-lg border bg-card" aria-label="Loading workflows" />
+      ) : listQuery.error ? (
+        <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">{(listQuery.error as Error).message}</p>
+      ) : list.length === 0 ? (
+        <EmptyState icon={Workflow} title="No workflows yet" description="Create a workflow to respond automatically when someone places an order, submits a form, or publishes a post." action={<Button onClick={() => setCreating(true)}><Plus />New workflow</Button>} />
+      ) : (
+        <div className="grid items-start gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
+          <aside className="overflow-hidden rounded-lg border bg-card" aria-label="Your workflows">
+            <div className="border-b bg-muted/35 px-4 py-3 text-xs font-medium text-muted-foreground">{list.length} workflow{list.length === 1 ? "" : "s"}</div>
             <ul>
-              {list.map((w) => (
-                <li key={w.id} className="border-b last:border-0">
+              {list.map((workflow) => (
+                <li key={workflow.id} className="border-b last:border-0">
                   <button
-                    onClick={() => setSelectedId(w.id)}
-                    className={`flex w-full flex-col items-start gap-1 px-3 py-3 text-left text-sm hover:bg-accent/40 ${
-                      selectedId === w.id ? "bg-accent/60" : ""
-                    }`}
+                    onClick={() => setSelectedId(workflow.id)}
+                    aria-pressed={selectedId === workflow.id}
+                    className={`flex w-full flex-col items-start gap-2 px-4 py-4 text-left transition-colors hover:bg-accent/40 ${selectedId === workflow.id ? "bg-accent/60" : ""}`}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
-                      <span className="font-medium">{w.name}</span>
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                          w.status === "active"
-                            ? "bg-emerald-500/15 text-emerald-500"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {w.status}
-                      </span>
+                      <span className="truncate text-sm font-medium">{workflow.name}</span>
+                      <Badge variant={workflow.status === "active" ? "success" : "secondary"}>{workflow.status}</Badge>
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {w.eventType ? EVENT_LABELS[w.eventType as KnownEventType] ?? w.eventType : "—"} · {w.stepCount} step{w.stepCount === 1 ? "" : "s"}
+                    <span className="text-xs leading-5 text-muted-foreground">
+                      {workflow.eventType ? EVENT_LABELS[workflow.eventType as KnownEventType] ?? workflow.eventType : "No trigger"}<br />
+                      {workflow.stepCount} step{workflow.stepCount === 1 ? "" : "s"}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-        </aside>
+          </aside>
 
-        <section className="rounded-lg border bg-card p-6">
-          {selectedId ? (
-            <WorkflowEditor
-              key={selectedId}
-              siteId={siteId}
-              workflowId={selectedId}
-              onDeleted={() => deleteMut.mutate(selectedId)}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Select a workflow on the left, or create a new one to begin.
-            </p>
-          )}
-        </section>
-      </div>
+          <section className="min-w-0 rounded-lg border bg-card p-5 sm:p-6">
+            {selectedId ? (
+              <WorkflowEditor key={selectedId} siteId={siteId} workflowId={selectedId} onDeleted={() => deleteMut.mutate(selectedId)} />
+            ) : (
+              <div className="flex min-h-64 flex-col items-center justify-center text-center">
+                <ListPlus className="size-6 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+                <h2 className="mt-4 text-sm font-semibold">Choose a workflow</h2>
+                <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">Select a workflow to edit its trigger, steps, and recent runs.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
 
-function WorkflowEditor({
-  siteId,
-  workflowId,
-  onDeleted,
-}: {
-  siteId: string;
-  workflowId: string;
-  onDeleted: () => void;
-}) {
+function WorkflowEditor({ siteId, workflowId, onDeleted }: { siteId: string; workflowId: string; onDeleted: () => void }) {
   const qc = useQueryClient();
   const getFn = useServerFn(getWorkflow);
   const saveFn = useServerFn(saveWorkflow);
   const runsFn = useServerFn(listWorkflowRuns);
   const accountsFn = useServerFn(listAccounts);
 
-  const q = useQuery({
-    queryKey: ["workflow", workflowId],
-    queryFn: () => getFn({ data: { id: workflowId } }),
-  });
-  const runsQuery = useQuery({
-    queryKey: ["workflow-runs", workflowId],
-    queryFn: () => runsFn({ data: { workflowId } }),
-    refetchInterval: 5000,
-  });
-  const accountsQuery = useQuery({
-    queryKey: ["integrations", siteId],
-    queryFn: () => accountsFn({ data: { siteId } }),
-  });
+  const q = useQuery({ queryKey: ["workflow", workflowId], queryFn: () => getFn({ data: { id: workflowId } }) });
+  const runsQuery = useQuery({ queryKey: ["workflow-runs", workflowId], queryFn: () => runsFn({ data: { workflowId } }), refetchInterval: 5000 });
+  const accountsQuery = useQuery({ queryKey: ["integrations", siteId], queryFn: () => accountsFn({ data: { siteId } }) });
   const accounts = accountsQuery.data ?? [];
 
   const [name, setName] = useState("");
@@ -254,16 +209,7 @@ function WorkflowEditor({
   }, [q.data]);
 
   const saveMut = useMutation({
-    mutationFn: () =>
-      saveFn({
-        data: {
-          id: workflowId,
-          name,
-          status,
-          eventType,
-          graph: { nodes: steps, edges: [] },
-        },
-      }),
+    mutationFn: () => saveFn({ data: { id: workflowId, name, status, eventType, graph: { nodes: steps, edges: [] } } }),
     onSuccess: () => {
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["workflows"] });
@@ -271,234 +217,123 @@ function WorkflowEditor({
     },
   });
 
-  const mark = <T,>(fn: (v: T) => void) => (v: T) => {
-    fn(v);
-    setDirty(true);
-  };
-
+  const mark = <T,>(fn: (value: T) => void) => (value: T) => { fn(value); setDirty(true); };
   const addStep = (type: Step["type"]) => {
-    const next: Step =
-      type === "webhook"
-        ? { id: newStepId(), type: "webhook", url: "", method: "POST" }
-        : type === "log"
-          ? { id: newStepId(), type: "log", message: "" }
-          : { id: newStepId(), type: "integration_call", accountId: accounts[0]?.id ?? "" };
-    setSteps((s) => [...s, next]);
+    const next: Step = type === "webhook"
+      ? { id: newStepId(), type: "webhook", url: "", method: "POST" }
+      : type === "log"
+        ? { id: newStepId(), type: "log", message: "" }
+        : { id: newStepId(), type: "integration_call", accountId: accounts[0]?.id ?? "" };
+    setSteps((current) => [...current, next]);
     setDirty(true);
   };
-
   const updateStep = (id: string, patch: Partial<Step>) => {
-    setSteps((s) => s.map((st) => (st.id === id ? ({ ...st, ...patch } as Step) : st)));
+    setSteps((current) => current.map((step) => step.id === id ? ({ ...step, ...patch } as Step) : step));
     setDirty(true);
   };
-
   const removeStep = (id: string) => {
-    setSteps((s) => s.filter((st) => st.id !== id));
+    setSteps((current) => current.filter((step) => step.id !== id));
     setDirty(true);
   };
 
   const runs = runsQuery.data ?? [];
   const canPublish = useMemo(() => steps.length > 0, [steps]);
 
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (q.error) return <p className="text-sm text-destructive">{(q.error as Error).message}</p>;
+  if (q.isLoading) return <div className="h-72 animate-pulse rounded-md bg-muted/40" aria-label="Loading workflow" />;
+  if (q.error) return <p role="alert" className="text-sm text-destructive">{(q.error as Error).message}</p>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex-1">
-          <input
-            value={name}
-            onChange={(e) => mark(setName)(e.target.value)}
-            className="w-full rounded-md border border-transparent bg-transparent px-0 py-1 text-xl font-semibold focus:border-input focus:px-2"
-          />
+    <div className="space-y-7">
+      <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Label htmlFor="selected-workflow-name">Workflow name</Label>
+          <Input id="selected-workflow-name" value={name} onChange={(e) => mark(setName)(e.target.value)} className="text-base font-semibold" />
         </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={status}
-            onChange={(e) => mark(setStatus)(e.target.value as typeof status)}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-xs"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => saveMut.mutate()} disabled={!dirty || saveMut.isPending}>{saveMut.isPending ? "Saving…" : dirty ? "Save changes" : "Saved"}</Button>
+          <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { if (confirm("Delete this workflow?")) onDeleted(); }}><Trash2 />Delete</Button>
+        </div>
+      </div>
+      {saveMut.error ? <p role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive">{(saveMut.error as Error).message}</p> : null}
+
+      <div className="grid gap-5 rounded-md border bg-background p-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="selected-workflow-trigger">Trigger</Label>
+          <NativeSelect id="selected-workflow-trigger" value={eventType} onChange={(e) => mark(setEventType)(e.target.value as KnownEventType)}>
+            {KNOWN_EVENT_TYPES.map((type) => <option key={type} value={type}>When {EVENT_LABELS[type].toLowerCase()}</option>)}
+          </NativeSelect>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="selected-workflow-status">Status</Label>
+          <NativeSelect id="selected-workflow-status" value={status} onChange={(e) => mark(setStatus)(e.target.value as typeof status)}>
             <option value="draft">Draft</option>
-            <option value="active" disabled={!canPublish}>Active</option>
+            <option value="active" disabled={!canPublish}>Active{!canPublish ? " — add a step first" : ""}</option>
             <option value="paused">Paused</option>
-          </select>
-          <button
-            onClick={() => saveMut.mutate()}
-            disabled={!dirty || saveMut.isPending}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {saveMut.isPending ? "Saving…" : dirty ? "Save" : "Saved"}
-          </button>
-          <button
-            onClick={() => {
-              if (confirm("Delete this workflow?")) onDeleted();
-            }}
-            className="rounded-md border border-destructive/40 px-3 py-1.5 text-xs text-destructive hover:bg-destructive/10"
-          >
-            Delete
-          </button>
+          </NativeSelect>
         </div>
       </div>
 
-      <div className="rounded-md border bg-background p-4">
-        <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Trigger
-        </label>
-        <select
-          value={eventType}
-          onChange={(e) => mark(setEventType)(e.target.value as KnownEventType)}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-        >
-          {KNOWN_EVENT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              When {EVENT_LABELS[t]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Steps
-          </label>
-          <div className="flex gap-2">
-            <button
-              onClick={() => addStep("webhook")}
-              className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-            >
-              + Webhook
-            </button>
-            <button
-              onClick={() => addStep("log")}
-              className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-            >
-              + Log
-            </button>
-            <button
-              onClick={() => addStep("integration_call")}
-              disabled={accounts.length === 0}
-              title={accounts.length === 0 ? "Connect an integration first" : ""}
-              className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-40"
-            >
-              + Integration
-            </button>
+      <section>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold">Steps</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Steps run in order after the trigger.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => addStep("webhook")}><Webhook />Webhook</Button>
+            <Button variant="outline" size="sm" onClick={() => addStep("log")}><Plus />Log</Button>
+            <Button variant="outline" size="sm" onClick={() => addStep("integration_call")} disabled={accounts.length === 0} title={accounts.length === 0 ? "Connect an integration first" : ""}><Plus />Integration</Button>
           </div>
         </div>
         {steps.length === 0 ? (
-          <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No steps yet. Add a webhook to POST the event payload to a URL, or a log to record it.
-          </p>
+          <div className="rounded-md border border-dashed px-5 py-9 text-center text-sm text-muted-foreground">No steps yet. Add a webhook, log entry, or connected integration.</div>
         ) : (
-          <ol className="space-y-2">
-            {steps.map((step, i) => (
-              <li key={step.id} className="rounded-md border bg-background p-3">
-                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Step {i + 1} · {step.type}</span>
-                  <button
-                    onClick={() => removeStep(step.id)}
-                    className="text-destructive hover:underline"
-                  >
-                    Remove
-                  </button>
+          <ol className="space-y-3">
+            {steps.map((step, index) => (
+              <li key={step.id} className="rounded-md border bg-background p-4">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-muted-foreground">Step {index + 1} · {step.type === "integration_call" ? "Integration" : step.type}</span>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => removeStep(step.id)}><Trash2 />Remove</Button>
                 </div>
                 {step.type === "webhook" ? (
-                  <div className="grid gap-2 sm:grid-cols-[100px_1fr]">
-                    <select
-                      value={step.method ?? "POST"}
-                      onChange={(e) =>
-                        updateStep(step.id, { method: e.target.value as "POST" | "GET" })
-                      }
-                      className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-                    >
-                      <option value="POST">POST</option>
-                      <option value="GET">GET</option>
-                    </select>
-                    <input
-                      value={step.url}
-                      onChange={(e) => updateStep(step.id, { url: e.target.value })}
-                      placeholder="https://example.com/webhook"
-                      className="rounded-md border border-input bg-background px-3 py-1.5 text-sm font-mono"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-[7rem_1fr]">
+                    <div className="space-y-2"><Label htmlFor={`${step.id}-method`}>Method</Label><NativeSelect id={`${step.id}-method`} value={step.method ?? "POST"} onChange={(e) => updateStep(step.id, { method: e.target.value as "POST" | "GET" })}><option value="POST">POST</option><option value="GET">GET</option></NativeSelect></div>
+                    <div className="space-y-2"><Label htmlFor={`${step.id}-url`}>Webhook URL</Label><Input id={`${step.id}-url`} value={step.url} onChange={(e) => updateStep(step.id, { url: e.target.value })} placeholder="https://example.com/webhook" className="font-mono" /></div>
                   </div>
                 ) : step.type === "log" ? (
-                  <input
-                    value={step.message}
-                    onChange={(e) => updateStep(step.id, { message: e.target.value })}
-                    placeholder="Message to log server-side"
-                    className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-                  />
+                  <div className="space-y-2"><Label htmlFor={`${step.id}-message`}>Log message</Label><Input id={`${step.id}-message`} value={step.message} onChange={(e) => updateStep(step.id, { message: e.target.value })} placeholder="Message to record server-side" /></div>
                 ) : (
-                  <div className="space-y-2">
-                    <select
-                      value={step.accountId}
-                      onChange={(e) => updateStep(step.id, { accountId: e.target.value })}
-                      className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-                    >
-                      <option value="">Select an integration…</option>
-                      {accounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name} ({a.providerKey})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      value={step.to ?? ""}
-                      onChange={(e) => updateStep(step.id, { to: e.target.value })}
-                      placeholder="Recipient (email integrations) — optional, falls back to payload.email"
-                      className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-                    />
-                    <input
-                      value={step.subject ?? ""}
-                      onChange={(e) => updateStep(step.id, { subject: e.target.value })}
-                      placeholder="Subject (email integrations) — optional"
-                      className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-                    />
+                  <div className="grid gap-4">
+                    <div className="space-y-2"><Label htmlFor={`${step.id}-account`}>Connected integration</Label><NativeSelect id={`${step.id}-account`} value={step.accountId} onChange={(e) => updateStep(step.id, { accountId: e.target.value })}><option value="">Select an integration…</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name} ({account.providerKey})</option>)}</NativeSelect></div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2"><Label htmlFor={`${step.id}-to`}>Recipient (optional)</Label><Input id={`${step.id}-to`} value={step.to ?? ""} onChange={(e) => updateStep(step.id, { to: e.target.value })} placeholder="Uses payload.email if blank" /></div>
+                      <div className="space-y-2"><Label htmlFor={`${step.id}-subject`}>Subject (optional)</Label><Input id={`${step.id}-subject`} value={step.subject ?? ""} onChange={(e) => updateStep(step.id, { subject: e.target.value })} placeholder="Email subject" /></div>
+                    </div>
                   </div>
                 )}
               </li>
             ))}
           </ol>
         )}
-      </div>
+      </section>
 
-      <div>
-        <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Recent runs
-        </label>
-        {runs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No runs yet.</p>
-        ) : (
+      <section>
+        <h2 className="mb-3 text-sm font-semibold">Recent runs</h2>
+        {runs.length === 0 ? <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No runs recorded yet.</p> : (
           <ul className="divide-y rounded-md border">
-            {runs.map((r) => (
-              <li key={r.id} className="flex items-center justify-between px-3 py-2 text-xs">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      r.status === "success"
-                        ? "bg-emerald-500"
-                        : r.status === "error"
-                          ? "bg-destructive"
-                          : "bg-amber-500"
-                    }`}
-                  />
-                  <span className="capitalize">{r.status}</span>
-                  <span className="text-muted-foreground">
-                    · {r.stepCount} step{r.stepCount === 1 ? "" : "s"}
-                  </span>
-                  {r.error ? (
-                    <span className="text-destructive">· {r.error}</span>
-                  ) : null}
+            {runs.map((run) => (
+              <li key={run.id} className="flex flex-col gap-2 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge variant={run.status === "success" ? "success" : run.status === "error" ? "destructive" : "warning"}>{run.status}</Badge>
+                  <span className="text-muted-foreground">{run.stepCount} step{run.stepCount === 1 ? "" : "s"}</span>
+                  {run.error ? <span className="text-destructive">{run.error}</span> : null}
                 </span>
-                <span className="text-muted-foreground">
-                  {new Date(r.startedAt).toLocaleString()}
-                </span>
+                <span className="text-muted-foreground">{new Date(run.startedAt).toLocaleString()}</span>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }
