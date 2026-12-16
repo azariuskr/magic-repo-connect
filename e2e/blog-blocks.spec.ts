@@ -13,6 +13,11 @@ test.describe("blog module", () => {
     await page.getByPlaceholder("Post title").fill(title);
     await page.getByRole("button", { name: /^create/i }).click();
 
+    await page.waitForURL(/\/blog\/[0-9a-f-]+\/edit/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Edit post" })).toBeVisible();
+    await expect(page.getByLabel("Post title")).toHaveValue(title);
+
+    await page.goto(`/sites/${siteId}/blog`);
     const row = page.getByRole("row", { name: new RegExp(title) });
     await expect(row).toBeVisible({ timeout: 30_000 });
 

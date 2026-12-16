@@ -1,7 +1,6 @@
 import type { Config } from "@measured/puck";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bold, Italic, Link2, List } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,8 +9,10 @@ import { listBlockPosts, listBlockProducts } from "@/lib/content-blocks.function
 // ---------- Shared RichText ----------
 
 const tiptapExtensions = [
-  StarterKit.configure({ heading: { levels: [2, 3] } }),
-  Link.configure({ openOnClick: false, HTMLAttributes: { class: "underline" } }),
+  StarterKit.configure({
+    heading: { levels: [2, 3] },
+    link: { openOnClick: false, HTMLAttributes: { class: "underline" } },
+  }),
 ];
 
 export function RichTextView({ html }: { html?: string }) {
@@ -25,13 +26,7 @@ export function RichTextView({ html }: { html?: string }) {
   );
 }
 
-function RichTextEditor({
-  value,
-  onChange,
-}: {
-  value?: string;
-  onChange: (v: string) => void;
-}) {
+function RichTextEditor({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const editor = useEditor({
@@ -46,21 +41,62 @@ function RichTextEditor({
       },
     },
   });
-  if (!mounted) return <div className="h-24 animate-pulse rounded-md border border-input bg-muted/40" />;
+  if (!mounted)
+    return <div className="h-24 animate-pulse rounded-md border border-input bg-muted/40" />;
   return (
     <div className="overflow-hidden rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
-      <div className="flex flex-wrap items-center gap-1 border-b border-input bg-muted/35 px-1.5 py-1.5" role="toolbar" aria-label="Text formatting">
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBold().run()} label={<Bold />} ariaLabel="Bold" active={!!editor?.isActive("bold")} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleItalic().run()} label={<Italic />} ariaLabel="Italic" active={!!editor?.isActive("italic")} />
+      <div
+        className="flex flex-wrap items-center gap-1 border-b border-input bg-muted/35 px-1.5 py-1.5"
+        role="toolbar"
+        aria-label="Text formatting"
+      >
+        <ToolbarBtn
+          editor={editor}
+          action={() => editor?.chain().focus().toggleBold().run()}
+          label={<Bold />}
+          ariaLabel="Bold"
+          active={!!editor?.isActive("bold")}
+        />
+        <ToolbarBtn
+          editor={editor}
+          action={() => editor?.chain().focus().toggleItalic().run()}
+          label={<Italic />}
+          ariaLabel="Italic"
+          active={!!editor?.isActive("italic")}
+        />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} label="H2" ariaLabel="Heading level 2" active={!!editor?.isActive("heading", { level: 2 })} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} label="H3" ariaLabel="Heading level 3" active={!!editor?.isActive("heading", { level: 3 })} />
-        <ToolbarBtn editor={editor} action={() => editor?.chain().focus().toggleBulletList().run()} label={<List />} ariaLabel="Bullet list" active={!!editor?.isActive("bulletList")} />
+        <ToolbarBtn
+          editor={editor}
+          action={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+          label="H2"
+          ariaLabel="Heading level 2"
+          active={!!editor?.isActive("heading", { level: 2 })}
+        />
+        <ToolbarBtn
+          editor={editor}
+          action={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+          label="H3"
+          ariaLabel="Heading level 3"
+          active={!!editor?.isActive("heading", { level: 3 })}
+        />
+        <ToolbarBtn
+          editor={editor}
+          action={() => editor?.chain().focus().toggleBulletList().run()}
+          label={<List />}
+          ariaLabel="Bullet list"
+          active={!!editor?.isActive("bulletList")}
+        />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <ToolbarBtn editor={editor} action={() => {
-          const url = window.prompt("Link URL");
-          if (url) editor?.chain().focus().setLink({ href: url }).run();
-        }} label={<Link2 />} ariaLabel="Add link" active={!!editor?.isActive("link")} />
+        <ToolbarBtn
+          editor={editor}
+          action={() => {
+            const url = window.prompt("Link URL");
+            if (url) editor?.chain().focus().setLink({ href: url }).run();
+          }}
+          label={<Link2 />}
+          ariaLabel="Add link"
+          active={!!editor?.isActive("link")}
+        />
       </div>
       <EditorContent editor={editor} />
     </div>
@@ -146,29 +182,48 @@ type HeroProps = {
   align?: "left" | "center";
 };
 
-function Hero({ eyebrow, title, subtitleHtml, ctaLabel, ctaHref, bgImageUrl, align = "center" }: HeroProps) {
+function Hero({
+  eyebrow,
+  title,
+  subtitleHtml,
+  ctaLabel,
+  ctaHref,
+  bgImageUrl,
+  align = "center",
+}: HeroProps) {
   const isCenter = align === "center";
   return (
     <section
       className="relative px-6 py-24 sm:px-10 lg:px-16"
       style={{
         backgroundColor: "var(--site-bg)",
-        backgroundImage: bgImageUrl ? `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url(${bgImageUrl})` : undefined,
+        backgroundImage: bgImageUrl
+          ? `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url(${bgImageUrl})`
+          : undefined,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
     >
       <div className={`mx-auto max-w-4xl ${isCenter ? "text-center" : "text-left"}`}>
         {eyebrow ? (
-          <p className="mb-3 text-xs uppercase tracking-[0.2em]" style={{ color: "var(--site-brand)" }}>
+          <p
+            className="mb-3 text-xs uppercase tracking-[0.2em]"
+            style={{ color: "var(--site-brand)" }}
+          >
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl" style={{ color: "var(--site-fg)" }}>
+        <h1
+          className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title || "Your Headline"}
         </h1>
         {subtitleHtml ? (
-          <div className={`mt-5 text-base sm:text-lg ${isCenter ? "mx-auto max-w-2xl" : ""}`} style={{ color: "var(--site-muted)" }}>
+          <div
+            className={`mt-5 text-base sm:text-lg ${isCenter ? "mx-auto max-w-2xl" : ""}`}
+            style={{ color: "var(--site-muted)" }}
+          >
             <RichTextView html={subtitleHtml} />
           </div>
         ) : null}
@@ -191,7 +246,10 @@ function Services({ title, items }: ServicesProps) {
   return (
     <SectionShell bg="surface">
       {title ? (
-        <h2 className="mb-10 text-3xl font-semibold tracking-tight" style={{ color: "var(--site-fg)" }}>
+        <h2
+          className="mb-10 text-3xl font-semibold tracking-tight"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title}
         </h2>
       ) : null}
@@ -230,14 +288,24 @@ function Services({ title, items }: ServicesProps) {
 
 type PricingProps = {
   title?: string;
-  tiers?: Array<{ name: string; price: string; features: string; ctaLabel?: string; ctaHref?: string; highlight?: boolean }>;
+  tiers?: Array<{
+    name: string;
+    price: string;
+    features: string;
+    ctaLabel?: string;
+    ctaHref?: string;
+    highlight?: boolean;
+  }>;
 };
 
 function Pricing({ title, tiers }: PricingProps) {
   return (
     <SectionShell bg="bg">
       {title ? (
-        <h2 className="mb-10 text-center text-3xl font-semibold tracking-tight" style={{ color: "var(--site-fg)" }}>
+        <h2
+          className="mb-10 text-center text-3xl font-semibold tracking-tight"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title}
         </h2>
       ) : null}
@@ -261,9 +329,12 @@ function Pricing({ title, tiers }: PricingProps) {
               {tier.price}
             </p>
             <ul className="mt-5 space-y-2 text-sm" style={{ color: "var(--site-muted)" }}>
-              {(tier.features || "").split("\n").filter(Boolean).map((f, j) => (
-                <li key={j}>• {f}</li>
-              ))}
+              {(tier.features || "")
+                .split("\n")
+                .filter(Boolean)
+                .map((f, j) => (
+                  <li key={j}>• {f}</li>
+                ))}
             </ul>
             {tier.ctaLabel ? (
               <div className="mt-auto pt-6">
@@ -419,7 +490,10 @@ function MapBlock({ address, title }: MapBlockProps) {
   return (
     <SectionShell bg="surface">
       {title ? (
-        <h2 className="mb-6 text-center text-3xl font-semibold tracking-tight" style={{ color: "var(--site-fg)" }}>
+        <h2
+          className="mb-6 text-center text-3xl font-semibold tracking-tight"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title}
         </h2>
       ) : null}
@@ -484,17 +558,23 @@ function Footer({ businessName, tagline, address, phone, email, hours, socialHtm
           {phone ? <p>{phone}</p> : null}
           {email ? (
             <p>
-              <a href={`mailto:${email}`} style={{ color: "var(--site-fg)" }} className="hover:underline">
+              <a
+                href={`mailto:${email}`}
+                style={{ color: "var(--site-fg)" }}
+                className="hover:underline"
+              >
                 {email}
               </a>
             </p>
           ) : null}
         </div>
         <div className="text-sm" style={{ color: "var(--site-muted)" }}>
-          {hours ? (
-            <div className="whitespace-pre-line">{hours}</div>
+          {hours ? <div className="whitespace-pre-line">{hours}</div> : null}
+          {socialHtml ? (
+            <div className="mt-3">
+              <RichTextView html={socialHtml} />
+            </div>
           ) : null}
-          {socialHtml ? <div className="mt-3"><RichTextView html={socialHtml} /></div> : null}
         </div>
       </div>
       <div
@@ -510,12 +590,17 @@ function Footer({ businessName, tagline, address, phone, email, hours, socialHtm
   );
 }
 
-
 // ---------- Data-bound blocks ----------
 
 type LatestPostsProps = { title?: string; subtitle?: string; limit?: string; ctaLabel?: string };
 
-function LatestPosts({ title, subtitle, limit, ctaLabel, siteSlug }: LatestPostsProps & { siteSlug?: string }) {
+function LatestPosts({
+  title,
+  subtitle,
+  limit,
+  ctaLabel,
+  siteSlug,
+}: LatestPostsProps & { siteSlug?: string }) {
   const count = Math.min(12, Math.max(1, Number(limit) || 3));
   const query = useQuery({
     queryKey: ["block-posts", siteSlug, count],
@@ -526,12 +611,18 @@ function LatestPosts({ title, subtitle, limit, ctaLabel, siteSlug }: LatestPosts
   return (
     <SectionShell bg="surface">
       {title ? (
-        <h2 className="text-center text-3xl font-semibold tracking-tight" style={{ color: "var(--site-fg)" }}>
+        <h2
+          className="text-center text-3xl font-semibold tracking-tight"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title}
         </h2>
       ) : null}
       {subtitle ? (
-        <p className="mx-auto mt-3 max-w-xl text-center text-sm" style={{ color: "var(--site-muted)" }}>
+        <p
+          className="mx-auto mt-3 max-w-xl text-center text-sm"
+          style={{ color: "var(--site-muted)" }}
+        >
           {subtitle}
         </p>
       ) : null}
@@ -548,7 +639,10 @@ function LatestPosts({ title, subtitle, limit, ctaLabel, siteSlug }: LatestPosts
             }}
           >
             {post.publishedAt ? (
-              <p className="text-xs uppercase tracking-widest" style={{ color: "var(--site-brand)" }}>
+              <p
+                className="text-xs uppercase tracking-widest"
+                style={{ color: "var(--site-brand)" }}
+              >
                 {new Date(post.publishedAt).toLocaleDateString()}
               </p>
             ) : null}
@@ -573,14 +667,38 @@ function LatestPosts({ title, subtitle, limit, ctaLabel, siteSlug }: LatestPosts
 }
 
 const PLACEHOLDER_POSTS = [
-  { id: "p1", title: "Your latest post", slug: "#", excerpt: "Published blog posts appear here automatically.", publishedAt: null as string | null },
-  { id: "p2", title: "Second post", slug: "#", excerpt: "Write posts in the Blog module.", publishedAt: null as string | null },
-  { id: "p3", title: "Third post", slug: "#", excerpt: "Only published posts are shown.", publishedAt: null as string | null },
+  {
+    id: "p1",
+    title: "Your latest post",
+    slug: "#",
+    excerpt: "Published blog posts appear here automatically.",
+    publishedAt: null as string | null,
+  },
+  {
+    id: "p2",
+    title: "Second post",
+    slug: "#",
+    excerpt: "Write posts in the Blog module.",
+    publishedAt: null as string | null,
+  },
+  {
+    id: "p3",
+    title: "Third post",
+    slug: "#",
+    excerpt: "Only published posts are shown.",
+    publishedAt: null as string | null,
+  },
 ];
 
 type ProductGridProps = { title?: string; subtitle?: string; limit?: string; ctaLabel?: string };
 
-function ProductGrid({ title, subtitle, limit, ctaLabel, siteSlug }: ProductGridProps & { siteSlug?: string }) {
+function ProductGrid({
+  title,
+  subtitle,
+  limit,
+  ctaLabel,
+  siteSlug,
+}: ProductGridProps & { siteSlug?: string }) {
   const count = Math.min(12, Math.max(1, Number(limit) || 3));
   const query = useQuery({
     queryKey: ["block-products", siteSlug, count],
@@ -592,12 +710,18 @@ function ProductGrid({ title, subtitle, limit, ctaLabel, siteSlug }: ProductGrid
   return (
     <SectionShell bg="bg">
       {title ? (
-        <h2 className="text-center text-3xl font-semibold tracking-tight" style={{ color: "var(--site-fg)" }}>
+        <h2
+          className="text-center text-3xl font-semibold tracking-tight"
+          style={{ color: "var(--site-fg)" }}
+        >
           {title}
         </h2>
       ) : null}
       {subtitle ? (
-        <p className="mx-auto mt-3 max-w-xl text-center text-sm" style={{ color: "var(--site-muted)" }}>
+        <p
+          className="mx-auto mt-3 max-w-xl text-center text-sm"
+          style={{ color: "var(--site-muted)" }}
+        >
           {subtitle}
         </p>
       ) : null}
@@ -641,14 +765,37 @@ function ProductGrid({ title, subtitle, limit, ctaLabel, siteSlug }: ProductGrid
 }
 
 const PLACEHOLDER_PRODUCTS = [
-  { id: "x1", name: "Your product", slug: "#", priceCents: 2500, currency: "EUR", imageUrl: null as string | null },
-  { id: "x2", name: "Another product", slug: "#", priceCents: 4900, currency: "EUR", imageUrl: null as string | null },
-  { id: "x3", name: "Third product", slug: "#", priceCents: 9900, currency: "EUR", imageUrl: null as string | null },
+  {
+    id: "x1",
+    name: "Your product",
+    slug: "#",
+    priceCents: 2500,
+    currency: "EUR",
+    imageUrl: null as string | null,
+  },
+  {
+    id: "x2",
+    name: "Another product",
+    slug: "#",
+    priceCents: 4900,
+    currency: "EUR",
+    imageUrl: null as string | null,
+  },
+  {
+    id: "x3",
+    name: "Third product",
+    slug: "#",
+    priceCents: 9900,
+    currency: "EUR",
+    imageUrl: null as string | null,
+  },
 ];
 
 function formatPrice(cents: number, currency: string) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format((cents ?? 0) / 100);
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
+      (cents ?? 0) / 100,
+    );
   } catch {
     return `${((cents ?? 0) / 100).toFixed(2)} ${currency}`;
   }
@@ -725,9 +872,17 @@ export function buildPuckConfig(siteId?: string, siteSlug?: string): Config<Puck
         defaultProps: {
           title: "Services",
           items: [
-            { name: "Men's haircut", descriptionHtml: "<p>Wash, cut and style.</p>", price: "25 €" },
+            {
+              name: "Men's haircut",
+              descriptionHtml: "<p>Wash, cut and style.</p>",
+              price: "25 €",
+            },
             { name: "Beard trim", descriptionHtml: "<p>Shape and finish.</p>", price: "15 €" },
-            { name: "Hot towel shave", descriptionHtml: "<p>The full experience.</p>", price: "30 €" },
+            {
+              name: "Hot towel shave",
+              descriptionHtml: "<p>The full experience.</p>",
+              price: "30 €",
+            },
           ],
         },
         render: Services,
@@ -760,9 +915,28 @@ export function buildPuckConfig(siteId?: string, siteSlug?: string): Config<Puck
         defaultProps: {
           title: "Memberships",
           tiers: [
-            { name: "Drop-in", price: "—", features: "Pay per visit", ctaLabel: "Book", ctaHref: "#book" },
-            { name: "Monthly", price: "60 €", features: "2 cuts per month\nPriority booking\n10% off products", ctaLabel: "Join", ctaHref: "#join", highlight: true },
-            { name: "VIP", price: "120 €", features: "Unlimited visits\nPersonal barber\n20% off products", ctaLabel: "Apply", ctaHref: "#vip" },
+            {
+              name: "Drop-in",
+              price: "—",
+              features: "Pay per visit",
+              ctaLabel: "Book",
+              ctaHref: "#book",
+            },
+            {
+              name: "Monthly",
+              price: "60 €",
+              features: "2 cuts per month\nPriority booking\n10% off products",
+              ctaLabel: "Join",
+              ctaHref: "#join",
+              highlight: true,
+            },
+            {
+              name: "VIP",
+              price: "120 €",
+              features: "Unlimited visits\nPersonal barber\n20% off products",
+              ctaLabel: "Apply",
+              ctaHref: "#vip",
+            },
           ],
         },
         render: Pricing,
@@ -822,7 +996,7 @@ export function buildPuckConfig(siteId?: string, siteSlug?: string): Config<Puck
           phone: "+1 (555) 123-4567",
           email: "hello@example.com",
           hours: "Mon–Fri: 9:00 – 19:00\nSat: 10:00 – 16:00\nSun: closed",
-          socialHtml: "<p><a href=\"#\">Instagram</a> · <a href=\"#\">Facebook</a></p>",
+          socialHtml: '<p><a href="#">Instagram</a> · <a href="#">Facebook</a></p>',
         },
         render: Footer,
       },

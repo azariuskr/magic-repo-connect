@@ -31,7 +31,7 @@ export async function signUp(page: Page): Promise<TestUser> {
 export async function createSite(page: Page): Promise<{ slug: string; siteId: string }> {
   const slug = `e2e-${uniqueSuffix()}`;
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "New site" }).click();
+  await page.getByRole("button", { name: "New site" }).first().click();
   await page.getByPlaceholder("Site name").fill(`E2E ${slug}`);
   await page.getByPlaceholder("slug (lowercase, dashes)").fill(slug);
   await page.getByRole("button", { name: "Create" }).click();

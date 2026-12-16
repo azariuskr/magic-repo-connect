@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import LinkExt from "@tiptap/extension-link";
 import {
   ArrowLeft,
   Bold,
@@ -17,7 +16,12 @@ import {
   ListOrdered,
   Quote,
 } from "lucide-react";
-import { getBlogPost, publishBlogPost, saveBlogPost, unpublishBlogPost } from "@/lib/blog.functions";
+import {
+  getBlogPost,
+  publishBlogPost,
+  saveBlogPost,
+  unpublishBlogPost,
+} from "@/lib/blog.functions";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,9 +33,15 @@ export const Route = createFileRoute("/_authenticated/sites/$siteId/blog/$postId
   head: () => ({
     meta: [
       { title: "Edit blog post — Sitebuilder" },
-      { name: "description", content: "Write and format a blog post, then prepare it for publishing." },
+      {
+        name: "description",
+        content: "Write and format a blog post, then prepare it for publishing.",
+      },
       { property: "og:title", content: "Edit a blog post in Sitebuilder" },
-      { property: "og:description", content: "Edit your article content, excerpt, and search description." },
+      {
+        property: "og:description",
+        content: "Edit your article content, excerpt, and search description.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -47,7 +57,10 @@ function BlogEditor() {
   const pubFn = useServerFn(publishBlogPost);
   const unpubFn = useServerFn(unpublishBlogPost);
 
-  const q = useQuery({ queryKey: ["blog-post", postId], queryFn: () => getFn({ data: { id: postId } }) });
+  const q = useQuery({
+    queryKey: ["blog-post", postId],
+    queryFn: () => getFn({ data: { id: postId } }),
+  });
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -69,24 +82,23 @@ function BlogEditor() {
     setLoaded(true);
   }, [q.data, loaded]);
 
-  const editor = useEditor(
-    {
-      extensions: [
-        StarterKit.configure({ heading: { levels: [2, 3] } }),
-        LinkExt.configure({ openOnClick: false, HTMLAttributes: { class: "underline" } }),
-      ],
-      content: contentHtml,
-      immediatelyRender: false,
-      onUpdate: ({ editor }) => setContentHtml(editor.getHTML()),
-      editorProps: {
-        attributes: {
-          class:
-            "min-h-[400px] w-full px-5 py-4 text-sm leading-7 focus:outline-none [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-5 [&_h3]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_a]:text-primary [&_a]:underline",
-        },
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [2, 3] },
+        link: { openOnClick: false, HTMLAttributes: { class: "underline" } },
+      }),
+    ],
+    content: contentHtml,
+    immediatelyRender: false,
+    onUpdate: ({ editor }) => setContentHtml(editor.getHTML()),
+    editorProps: {
+      attributes: {
+        class:
+          "min-h-[400px] w-full px-5 py-4 text-sm leading-7 focus:outline-none [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-5 [&_h3]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_a]:text-primary [&_a]:underline",
       },
     },
-    [loaded],
-  );
+  });
 
   useEffect(() => {
     if (editor && loaded && editor.getHTML() !== contentHtml) {
@@ -129,10 +141,26 @@ function BlogEditor() {
   });
 
   if (q.isLoading || !loaded) {
-    return <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6"><div className="h-[32rem] animate-pulse rounded-lg border bg-card" aria-label="Loading post editor" /></div>;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <div
+          className="h-[32rem] animate-pulse rounded-lg border bg-card"
+          aria-label="Loading post editor"
+        />
+      </div>
+    );
   }
   if (q.error) {
-    return <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6"><p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">{(q.error as Error).message}</p></div>;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive"
+        >
+          {(q.error as Error).message}
+        </p>
+      </div>
+    );
   }
 
   const post = q.data!.post;
@@ -141,7 +169,10 @@ function BlogEditor() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <Button asChild variant="ghost" size="sm" className="mb-5 -ml-3 text-muted-foreground">
-        <Link to="/sites/$siteId/blog" params={{ siteId }}><ArrowLeft />All posts</Link>
+        <Link to="/sites/$siteId/blog" params={{ siteId }}>
+          <ArrowLeft />
+          All posts
+        </Link>
       </Button>
 
       <PageHeader
@@ -153,13 +184,24 @@ function BlogEditor() {
               {post.status === "published" ? "Published" : "Draft"}
             </Badge>
             <Button asChild variant="outline">
-              <a href={`/s/${site.slug}/blog/${post.slug}`} target="_blank" rel="noreferrer">Preview<ExternalLink /></a>
+              <a href={`/s/${site.slug}/blog/${post.slug}`} target="_blank" rel="noreferrer">
+                Preview
+                <ExternalLink />
+              </a>
             </Button>
-            <Button variant="outline" onClick={() => saveMut.mutate()} disabled={saveMut.isPending || pubMut.isPending}>
+            <Button
+              variant="outline"
+              onClick={() => saveMut.mutate()}
+              disabled={saveMut.isPending || pubMut.isPending}
+            >
               {saveMut.isPending ? "Saving…" : "Save draft"}
             </Button>
             {post.status === "published" ? (
-              <Button variant="outline" onClick={() => unpubMut.mutate()} disabled={unpubMut.isPending}>
+              <Button
+                variant="outline"
+                onClick={() => unpubMut.mutate()}
+                disabled={unpubMut.isPending}
+              >
                 {unpubMut.isPending ? "Unpublishing…" : "Unpublish"}
               </Button>
             ) : (
@@ -172,7 +214,10 @@ function BlogEditor() {
       />
 
       {saveMut.error || pubMut.error || unpubMut.error ? (
-        <p role="alert" className="mb-6 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mb-6 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+        >
           {((saveMut.error || pubMut.error || unpubMut.error) as Error).message}
         </p>
       ) : null}
@@ -215,16 +260,69 @@ function BlogEditor() {
         </section>
 
         <section className="overflow-hidden rounded-lg border bg-card" aria-label="Post content">
-          <div className="flex flex-wrap items-center gap-1 border-b bg-muted/35 p-2" role="toolbar" aria-label="Text formatting">
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleBold().run()} label="Bold" active={!!editor?.isActive("bold")}><Bold /></ToolbarButton>
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleItalic().run()} label="Italic" active={!!editor?.isActive("italic")}><Italic /></ToolbarButton>
+          <div
+            className="flex flex-wrap items-center gap-1 border-b bg-muted/35 p-2"
+            role="toolbar"
+            aria-label="Text formatting"
+          >
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleBold().run()}
+              label="Bold"
+              active={!!editor?.isActive("bold")}
+            >
+              <Bold />
+            </ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleItalic().run()}
+              label="Italic"
+              active={!!editor?.isActive("italic")}
+            >
+              <Italic />
+            </ToolbarButton>
             <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} label="Heading 2" active={!!editor?.isActive("heading", { level: 2 })}><Heading2 /></ToolbarButton>
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} label="Heading 3" active={!!editor?.isActive("heading", { level: 3 })}><Heading3 /></ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+              label="Heading 2"
+              active={!!editor?.isActive("heading", { level: 2 })}
+            >
+              <Heading2 />
+            </ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+              label="Heading 3"
+              active={!!editor?.isActive("heading", { level: 3 })}
+            >
+              <Heading3 />
+            </ToolbarButton>
             <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleBulletList().run()} label="Bullet list" active={!!editor?.isActive("bulletList")}><List /></ToolbarButton>
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleOrderedList().run()} label="Numbered list" active={!!editor?.isActive("orderedList")}><ListOrdered /></ToolbarButton>
-            <ToolbarButton editor={editor} command={() => editor?.chain().focus().toggleBlockquote().run()} label="Quote" active={!!editor?.isActive("blockquote")}><Quote /></ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleBulletList().run()}
+              label="Bullet list"
+              active={!!editor?.isActive("bulletList")}
+            >
+              <List />
+            </ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleOrderedList().run()}
+              label="Numbered list"
+              active={!!editor?.isActive("orderedList")}
+            >
+              <ListOrdered />
+            </ToolbarButton>
+            <ToolbarButton
+              editor={editor}
+              command={() => editor?.chain().focus().toggleBlockquote().run()}
+              label="Quote"
+              active={!!editor?.isActive("blockquote")}
+            >
+              <Quote />
+            </ToolbarButton>
             <ToolbarButton
               editor={editor}
               command={() => {
@@ -233,22 +331,39 @@ function BlogEditor() {
               }}
               label="Add link"
               active={!!editor?.isActive("link")}
-            ><Link2 /></ToolbarButton>
+            >
+              <Link2 />
+            </ToolbarButton>
           </div>
           <EditorContent editor={editor} />
         </section>
 
         <details className="group rounded-lg border bg-card p-5">
           <summary className="cursor-pointer text-sm font-medium">Search engine settings</summary>
-          <p className="mt-2 text-sm text-muted-foreground">Optional text for search results and shared links.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Optional text for search results and shared links.
+          </p>
           <div className="mt-5 grid gap-5">
             <div className="space-y-2">
               <Label htmlFor="blog-seo-title">Search title</Label>
-              <Input id="blog-seo-title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="Defaults to the post title" maxLength={200} />
+              <Input
+                id="blog-seo-title"
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                placeholder="Defaults to the post title"
+                maxLength={200}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="blog-seo-description">Search description</Label>
-              <Textarea id="blog-seo-description" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="A short summary of this post" rows={3} maxLength={500} />
+              <Textarea
+                id="blog-seo-description"
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                placeholder="A short summary of this post"
+                rows={3}
+                maxLength={500}
+              />
             </div>
           </div>
         </details>

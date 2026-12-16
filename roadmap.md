@@ -6,7 +6,7 @@
 - [x] Refine the Puck editor, theme controls, version history, and scrolling
 - [x] Apply the required package security update
 - [x] Align blog, forms, products, orders, and submission inboxes
-- [ ] Align workflows, integration settings, AI assistant, menus, and activity
-- [ ] Add consistent metadata, loading, error, and empty states
+- [x] Align workflows, integration settings, AI assistant, menus, and activity
+- [x] Add consistent metadata, loading, error, and empty states
 - [ ] Verify key builder screens on desktop and mobile
 - [ ] Run the existing E2E suite and repair outdated test flows

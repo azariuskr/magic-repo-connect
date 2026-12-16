@@ -1,8 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, CircleAlert, ExternalLink, GripVertical, Menu, Plus, Trash2, X } from "lucide-react";
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  CircleAlert,
+  ExternalLink,
+  GripVertical,
+  Menu,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { getSite } from "@/lib/sites.functions";
 import { listPages } from "@/lib/pages.functions";
 import {
@@ -27,9 +38,15 @@ export const Route = createFileRoute("/_authenticated/sites/$siteId/menus/")({
   head: () => ({
     meta: [
       { title: "Navigation menus — Sitebuilder" },
-      { name: "description", content: "Arrange header and footer links and preview your website navigation." },
+      {
+        name: "description",
+        content: "Arrange header and footer links and preview your website navigation.",
+      },
       { property: "og:title", content: "Navigation menus in Sitebuilder" },
-      { property: "og:description", content: "Build, reorder, publish, and preview your website menus." },
+      {
+        property: "og:description",
+        content: "Build, reorder, publish, and preview your website menus.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -46,10 +63,25 @@ type DraftItem = {
   openInNewTab: boolean;
 };
 
+type MenuRecord = {
+  id: string;
+  key: string;
+  label: string;
+  isPublished: boolean;
+  items: Array<{
+    id: string;
+    label: string;
+    type: string;
+    pageId: string | null;
+    url: string | null;
+    anchor: string | null;
+    openInNewTab: boolean;
+  }>;
+};
+
 function MenusPage() {
   const { siteId } = Route.useParams();
   const qc = useQueryClient();
-
   const getSiteFn = useServerFn(getSite);
   const listMenusFn = useServerFn(listMenus);
   const listPagesFn = useServerFn(listPages);
@@ -71,60 +103,52 @@ function MenusPage() {
     queryKey: ["pages", siteId],
     queryFn: () => listPagesFn({ data: { siteId } }),
   });
+  const invalidateMenus = useCallback(
+    () => qc.invalidateQueries({ queryKey: ["menus", siteId] }),
+    [qc, siteId],
+  );
 
   const createMut = useMutation({
     mutationFn: (input: { key: string; label: string }) =>
       createMenuFn({ data: { siteId, ...input } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["menus", siteId] }),
+    onSuccess: invalidateMenus,
   });
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteMenuFn({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["menus", siteId] }),
+    onSuccess: invalidateMenus,
   });
 
   const [newOpen, setNewOpen] = useState(false);
   const [newKey, setNewKey] = useState("primary");
   const [newLabel, setNewLabel] = useState("Primary navigation");
-
-  const site = siteQuery.data;
-  const menus = menusQuery.data ?? [];
-  const pages = pagesQuery.data ?? [];
-
-  // Live drafts per menu — feeds the preview panel without requiring Save.
   const [drafts, setDrafts] = useState<Record<string, DraftItem[]>>({});
-  // Stable per-menu callback factory so child editors don't re-render on parent state changes.
   const itemsChangeHandlers = useMemo(() => new Map<string, (items: DraftItem[]) => void>(), []);
   const getItemsChangeHandler = useCallback(
     (menuId: string) => {
-      let h = itemsChangeHandlers.get(menuId);
-      if (!h) {
-        h = (items: DraftItem[]) => setDrafts((d) => ({ ...d, [menuId]: items }));
-        itemsChangeHandlers.set(menuId, h);
+      let handler = itemsChangeHandlers.get(menuId);
+      if (!handler) {
+        handler = (items: DraftItem[]) => setDrafts((current) => ({ ...current, [menuId]: items }));
+        itemsChangeHandlers.set(menuId, handler);
       }
-      return h;
+      return handler;
     },
     [itemsChangeHandlers],
   );
 
-  const primaryMenu = menus.find((m) => m.key === "primary" && m.isPublished);
-  const footerMenu = menus.find((m) => m.key === "footer" && m.isPublished);
+  const site = siteQuery.data;
+  const menus = menusQuery.data ?? [];
+  const pages = pagesQuery.data ?? [];
+  const primaryMenu = menus.find((menu) => menu.key === "primary" && menu.isPublished);
+  const footerMenu = menus.find((menu) => menu.key === "footer" && menu.isPublished);
   const pagesById = useMemo(
-    () => Object.fromEntries(pages.map((p) => [p.id, p])),
+    () => Object.fromEntries(pages.map((page) => [page.id, page])),
     [pages],
   );
+  const primaryDraft = useMemo(() => resolveDraft(primaryMenu, drafts), [primaryMenu, drafts]);
+  const footerDraft = useMemo(() => resolveDraft(footerMenu, drafts), [footerMenu, drafts]);
 
-  const primaryDraft = useMemo(
-    () => resolveDraft(primaryMenu, drafts),
-    [primaryMenu, drafts],
-  );
-  const footerDraft = useMemo(
-    () => resolveDraft(footerMenu, drafts),
-    [footerMenu, drafts],
-  );
-
-  // Preview theme override — defaults to the site's own theme.
   const siteTheme = (site?.theme as SiteTheme | undefined) ?? undefined;
-  const [previewPreset, setPreviewPreset] = useState<string>("__site");
+  const [previewPreset, setPreviewPreset] = useState("__site");
   const previewTheme: SiteTheme | undefined = useMemo(() => {
     if (previewPreset === "__site") return siteTheme;
     const tokens = PRESETS[previewPreset];
@@ -136,13 +160,18 @@ function MenusPage() {
       <PageHeader
         title="Navigation"
         description="Arrange the links in your header and footer, then publish them when they are ready."
-        actions={<Button onClick={() => setNewOpen((value) => !value)}>{newOpen ? <X /> : <Plus />}{newOpen ? "Cancel" : "New menu"}</Button>}
+        actions={
+          <Button onClick={() => setNewOpen((value) => !value)}>
+            {newOpen ? <X /> : <Plus />}
+            {newOpen ? "Cancel" : "New menu"}
+          </Button>
+        }
       />
 
       {newOpen ? (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
+          onSubmit={(event) => {
+            event.preventDefault();
             createMut.mutate(
               { key: newKey, label: newLabel },
               {
@@ -159,27 +188,87 @@ function MenusPage() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="menu-key">Menu key</Label>
-              <Input id="menu-key" required placeholder="primary, footer, or legal" value={newKey} onChange={(e) => setNewKey(e.target.value)} className="font-mono" />
-              <p className="text-xs text-muted-foreground">Use primary for the header or footer for the footer.</p>
+              <Input
+                id="menu-key"
+                required
+                placeholder="primary, footer, or legal"
+                value={newKey}
+                onChange={(event) => setNewKey(event.target.value)}
+                pattern="^[a-z0-9_-]+$"
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground">
+                Use primary for the header or footer for the footer.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="menu-label">Menu name</Label>
-              <Input id="menu-label" required placeholder="Primary navigation" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+              <Input
+                id="menu-label"
+                required
+                placeholder="Primary navigation"
+                value={newLabel}
+                onChange={(event) => setNewLabel(event.target.value)}
+              />
             </div>
           </div>
-          {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
-          <div className="mt-5 flex justify-end border-t pt-4"><Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create menu"}</Button></div>
+          {createMut.error ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {createMut.error.message}
+            </p>
+          ) : null}
+          <div className="mt-5 flex justify-end border-t pt-4">
+            <Button type="submit" disabled={createMut.isPending}>
+              {createMut.isPending ? "Creating…" : "Create menu"}
+            </Button>
+          </div>
         </form>
+      ) : null}
+
+      {deleteMut.error ? (
+        <p
+          role="alert"
+          className="mb-6 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+        >
+          {deleteMut.error.message}
+        </p>
       ) : null}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           {menusQuery.isLoading ? (
-            <div className="h-72 animate-pulse rounded-lg border bg-card" aria-label="Loading menus" />
+            <div className="space-y-4" aria-label="Loading menus">
+              <div className="h-44 animate-pulse rounded-lg border bg-card" />
+              <div className="h-44 animate-pulse rounded-lg border bg-card" />
+            </div>
           ) : menusQuery.error ? (
-            <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive">{(menusQuery.error as Error).message}</p>
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/25 bg-destructive/5 p-5 text-sm text-destructive"
+            >
+              <p className="font-medium">Navigation could not be loaded.</p>
+              <p className="mt-1">{menusQuery.error.message}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => menusQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
           ) : menus.length === 0 ? (
-            <EmptyState icon={Menu} title="No menus yet" description="Create a primary menu to customize your website header, or a footer menu for footer links." action={<Button onClick={() => setNewOpen(true)}><Plus />New menu</Button>} />
+            <EmptyState
+              icon={Menu}
+              title="No menus yet"
+              description="Create a primary menu to customize your website header, or a footer menu for footer links."
+              action={
+                <Button onClick={() => setNewOpen(true)}>
+                  <Plus />
+                  New menu
+                </Button>
+              }
+            />
           ) : (
             <div className="space-y-6">
               {menus.map((menu) => (
@@ -188,18 +277,33 @@ function MenusPage() {
                   menu={menu}
                   pages={pages}
                   onItemsChange={getItemsChangeHandler(menu.id)}
-                  onSave={(items) => replaceFn({ data: { menuId: menu.id, items } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
-                  onSetSlot={(slot) => setMenuSlotFn({ data: { id: menu.id, slot } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
-                  onTogglePublished={(isPublished) => setPublishedFn({ data: { id: menu.id, isPublished } }).then(() => qc.invalidateQueries({ queryKey: ["menus", siteId] }))}
-                  onDelete={() => { if (confirm(`Delete menu "${menu.label}"?`)) deleteMut.mutate(menu.id); }}
+                  onSave={(items) =>
+                    replaceFn({ data: { menuId: menu.id, items } }).then(invalidateMenus)
+                  }
+                  onSetSlot={(slot) =>
+                    setMenuSlotFn({ data: { id: menu.id, slot } }).then(invalidateMenus)
+                  }
+                  onTogglePublished={(isPublished) =>
+                    setPublishedFn({ data: { id: menu.id, isPublished } }).then(invalidateMenus)
+                  }
+                  onDelete={() => {
+                    if (confirm(`Delete menu "${menu.label}"?`)) deleteMut.mutate(menu.id);
+                  }}
                 />
               ))}
             </div>
           )}
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start" aria-label="Menu preview controls">
-          <ThemePicker value={previewPreset} onChange={setPreviewPreset} sitePresetName={siteTheme?.preset} />
+        <aside
+          className="space-y-4 lg:sticky lg:top-20 lg:self-start"
+          aria-label="Menu preview controls"
+        >
+          <ThemePicker
+            value={previewPreset}
+            onChange={setPreviewPreset}
+            sitePresetName={siteTheme?.preset}
+          />
           <MenuPreview
             siteName={site?.name ?? "Your site"}
             siteSlug={site?.slug ?? ""}
@@ -210,6 +314,10 @@ function MenusPage() {
             footerAssigned={!!footerMenu}
             pagesById={pagesById}
           />
+          <p className="text-xs leading-5 text-muted-foreground">
+            The preview includes published menus and your unsaved link changes. Save and publish a
+            menu before visitors can see it.
+          </p>
         </aside>
       </div>
     </div>
@@ -217,48 +325,35 @@ function MenusPage() {
 }
 
 function resolveDraft(
-  menu:
-    | {
-        id: string;
-        items: Array<{
-          label: string;
-          type: string;
-          pageId: string | null;
-          url: string | null;
-          anchor: string | null;
-          openInNewTab: boolean;
-        }>;
-      }
-    | undefined,
+  menu: MenuRecord | undefined,
   drafts: Record<string, DraftItem[]>,
 ): DraftItem[] {
   if (!menu) return EMPTY_DRAFTS;
-  const d = drafts[menu.id];
-  if (d) return d;
-  return menu.items.map((it) => ({
-    label: it.label,
-    type: (it.type as DraftItem["type"]) ?? "page",
-    pageId: it.pageId,
-    url: it.url,
-    anchor: it.anchor,
-    openInNewTab: it.openInNewTab,
+  const draft = drafts[menu.id];
+  if (draft) return draft;
+  return menu.items.map((item) => ({
+    label: item.label,
+    type: (item.type as DraftItem["type"]) ?? "page",
+    pageId: item.pageId,
+    url: item.url,
+    anchor: item.anchor,
+    openInNewTab: item.openInNewTab,
   }));
 }
 const EMPTY_DRAFTS: DraftItem[] = [];
 
 function resolveDraftHref(
-  it: DraftItem,
+  item: DraftItem,
   pagesById: Record<string, { path: string }>,
 ): string | null {
-  if (it.type === "page") {
-    if (!it.pageId) return null;
-    const page = pagesById[it.pageId];
-    return page ? page.path : null;
+  if (item.type === "page") {
+    if (!item.pageId) return null;
+    return pagesById[item.pageId]?.path ?? null;
   }
-  if (it.type === "url") return it.url || null;
-  if (it.type === "anchor") {
-    if (!it.anchor) return null;
-    return it.anchor.startsWith("#") ? it.anchor : `#${it.anchor}`;
+  if (item.type === "url") return item.url || null;
+  if (item.type === "anchor") {
+    if (!item.anchor) return null;
+    return item.anchor.startsWith("#") ? item.anchor : `#${item.anchor}`;
   }
   return null;
 }
@@ -269,29 +364,24 @@ const ThemePicker = memo(function ThemePicker({
   sitePresetName,
 }: {
   value: string;
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
   sitePresetName?: string;
 }) {
-  const presetKeys = Object.keys(PRESETS);
   return (
-    <div className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm">
-      <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        Theme
-      </label>
-      <select
+    <div className="space-y-2 rounded-lg border bg-card p-4">
+      <Label htmlFor="preview-theme">Preview theme</Label>
+      <NativeSelect
+        id="preview-theme"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+        onChange={(event) => onChange(event.target.value)}
       >
-        <option value="__site">
-          Site default{sitePresetName ? ` (${sitePresetName})` : ""}
-        </option>
-        {presetKeys.map((k) => (
-          <option key={k} value={k}>
-            {k}
+        <option value="__site">Site default{sitePresetName ? ` (${sitePresetName})` : ""}</option>
+        {Object.keys(PRESETS).map((key) => (
+          <option key={key} value={key}>
+            {key}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 });
@@ -315,140 +405,135 @@ const MenuPreview = memo(function MenuPreview({
   footerAssigned: boolean;
   pagesById: Record<string, { path: string; title: string }>;
 }) {
-  const themeStyle = themeToVars(theme);
   const publicHref = siteSlug ? `/s/${siteSlug}` : "#";
-
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-      <div className="flex items-center justify-between border-b bg-muted/30 px-4 py-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Live preview
-          </span>
-        </div>
+    <section className="overflow-hidden rounded-lg border bg-card" aria-label="Live menu preview">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
+        <h2 className="text-sm font-semibold">Live preview</h2>
         {siteSlug ? (
-          <a
-            href={publicHref}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="-mr-2 h-8 px-2 text-muted-foreground"
           >
-            Open site ↗
-          </a>
+            <a href={publicHref} target="_blank" rel="noreferrer">
+              Open site
+              <ExternalLink />
+            </a>
+          </Button>
         ) : null}
       </div>
 
-      <div className="space-y-0">
-        {/* Header */}
-        <div>
-          <div className="flex items-center justify-between px-4 pt-3 pb-1">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Header (primary)
-            </span>
-            {!primaryAssigned ? (
-              <span className="text-[10px] text-muted-foreground">No published menu</span>
-            ) : null}
-          </div>
-          <div style={themeStyle} className="border-y">
-            <div
-              className="flex items-center justify-between gap-3 px-4 py-3"
-              style={{
-                borderBottom: "1px solid color-mix(in srgb, var(--site-fg) 8%, transparent)",
-              }}
-            >
-              <span className="truncate text-[13px] font-semibold" style={{ color: "var(--site-fg)" }}>
-                {siteName}
+      <PreviewSection label="Header" assigned={primaryAssigned} theme={theme}>
+        <div
+          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          style={{ borderColor: "color-mix(in srgb, var(--site-fg) 10%, transparent)" }}
+        >
+          <span className="truncate text-xs font-semibold" style={{ color: "var(--site-fg)" }}>
+            {siteName}
+          </span>
+          <nav
+            className="flex flex-wrap items-center justify-end gap-1"
+            aria-label="Primary menu preview"
+          >
+            {primaryItems.length === 0 ? (
+              <span className="text-[11px]" style={{ color: "var(--site-muted)" }}>
+                {primaryAssigned ? "Empty menu" : "No menu"}
               </span>
-              <nav className="flex flex-wrap items-center justify-end gap-1">
-                {primaryItems.length === 0 ? (
-                  <span className="text-[11px]" style={{ color: "var(--site-muted)" }}>
-                    {primaryAssigned ? "Empty menu" : "—"}
-                  </span>
-                ) : (
-                  primaryItems.map((it, i) => (
-                    <PreviewLink key={i} it={it} pagesById={pagesById} />
-                  ))
-                )}
-              </nav>
-            </div>
-            <div
-              className="px-4 py-6 text-[11px]"
-              style={{ color: "var(--site-muted)" }}
-            >
-              Page content…
-            </div>
-          </div>
+            ) : (
+              primaryItems.map((item, index) => (
+                <PreviewLink key={`${item.label}-${index}`} item={item} pagesById={pagesById} />
+              ))
+            )}
+          </nav>
         </div>
+        <div className="px-4 py-7 text-center text-[11px]" style={{ color: "var(--site-muted)" }}>
+          Page content
+        </div>
+      </PreviewSection>
 
-        {/* Footer */}
-        <div>
-          <div className="flex items-center justify-between px-4 pt-3 pb-1">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Footer
-            </span>
-            {!footerAssigned ? (
-              <span className="text-[10px] text-muted-foreground">No published menu</span>
-            ) : null}
-          </div>
-          <div style={themeStyle} className="border-t">
-            <div
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[11px]"
-              style={{
-                borderTop: "1px solid color-mix(in srgb, var(--site-fg) 8%, transparent)",
-                color: "var(--site-muted)",
-              }}
-            >
-              <span>© {new Date().getFullYear()} {siteName}</span>
-              <nav className="flex flex-wrap gap-3">
-                {footerItems.length === 0 ? (
-                  <span>{footerAssigned ? "Empty menu" : "—"}</span>
-                ) : (
-                  footerItems.map((it, i) => (
-                    <PreviewLink key={i} it={it} pagesById={pagesById} subtle />
-                  ))
-                )}
-              </nav>
-            </div>
-          </div>
+      <PreviewSection label="Footer" assigned={footerAssigned} theme={theme}>
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px]"
+          style={{ color: "var(--site-muted)" }}
+        >
+          <span>
+            © {new Date().getFullYear()} {siteName}
+          </span>
+          <nav className="flex flex-wrap gap-2" aria-label="Footer menu preview">
+            {footerItems.length === 0 ? (
+              <span>{footerAssigned ? "Empty menu" : "No menu"}</span>
+            ) : (
+              footerItems.map((item, index) => (
+                <PreviewLink
+                  key={`${item.label}-${index}`}
+                  item={item}
+                  pagesById={pagesById}
+                  subtle
+                />
+              ))
+            )}
+          </nav>
         </div>
-      </div>
-    </div>
+      </PreviewSection>
+    </section>
   );
 });
 
+function PreviewSection({
+  label,
+  assigned,
+  theme,
+  children,
+}: {
+  label: string;
+  assigned: boolean;
+  theme: SiteTheme | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div className="border-b last:border-0">
+      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </span>
+        {!assigned ? <Badge variant="secondary">Unpublished</Badge> : null}
+      </div>
+      <div style={themeToVars(theme)}>{children}</div>
+    </div>
+  );
+}
+
 const PreviewLink = memo(function PreviewLink({
-  it,
+  item,
   pagesById,
   subtle = false,
 }: {
-  it: DraftItem;
+  item: DraftItem;
   pagesById: Record<string, { path: string; title: string }>;
   subtle?: boolean;
 }) {
-  const href = resolveDraftHref(it, pagesById);
-  const unresolved = !href;
+  const href = resolveDraftHref(item, pagesById);
   return (
     <span
-      className={
-        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] " +
-        (subtle ? "" : "")
-      }
+      className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-1 text-[11px]"
       style={{
-        color: unresolved ? "var(--site-muted)" : "var(--site-fg)",
+        color: href ? "var(--site-fg)" : "var(--site-muted)",
         backgroundColor: subtle
           ? "transparent"
           : "color-mix(in srgb, var(--site-fg) 6%, transparent)",
-        opacity: unresolved ? 0.6 : 1,
+        opacity: href ? 1 : 0.7,
       }}
-      title={href ?? "Unresolved link"}
+      title={href ?? "Select a destination for this link"}
     >
-      <span className="truncate max-w-[10rem]">{it.label || "(no label)"}</span>
-      {unresolved ? <span aria-hidden>⚠</span> : null}
+      <span className="max-w-32 truncate">{item.label || "Untitled link"}</span>
+      {!href ? <CircleAlert className="size-3" aria-label="Missing destination" /> : null}
     </span>
   );
 });
 
-function MenuEditor({
+const MenuEditor = memo(function MenuEditor({
   menu,
   pages,
   onSave,
@@ -457,179 +542,204 @@ function MenuEditor({
   onItemsChange,
   onDelete,
 }: {
-  menu: {
-    id: string;
-    key: string;
-    label: string;
-    isPublished: boolean;
-    items: Array<{
-      id: string;
-      label: string;
-      type: string;
-      pageId: string | null;
-      url: string | null;
-      anchor: string | null;
-      openInNewTab: boolean;
-    }>;
-  };
+  menu: MenuRecord;
   pages: Array<{ id: string; title: string; path: string }>;
   onSave: (items: DraftItem[]) => Promise<unknown>;
   onSetSlot: (slot: "primary" | "footer" | "none") => Promise<unknown>;
   onTogglePublished: (isPublished: boolean) => Promise<unknown>;
-  onItemsChange?: (items: DraftItem[]) => void;
+  onItemsChange: (items: DraftItem[]) => void;
   onDelete: () => void;
 }) {
-  const [items, setItems] = useState<DraftItem[]>(() =>
-    menu.items.map((it) => ({
-      label: it.label,
-      type: (it.type as DraftItem["type"]) ?? "page",
-      pageId: it.pageId,
-      url: it.url,
-      anchor: it.anchor,
-      openInNewTab: it.openInNewTab,
-    })),
-  );
+  const [items, setItems] = useState<DraftItem[]>(() => resolveDraft(menu, {}));
   const [saving, setSaving] = useState(false);
-  const [savedTick, setSavedTick] = useState(0);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!savedTick) return;
-    const t = setTimeout(() => setSavedTick(0), 1500);
-    return () => clearTimeout(t);
-  }, [savedTick]);
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2500);
+    return () => clearTimeout(timer);
+  }, [saved]);
 
   useEffect(() => {
-    onItemsChange?.(items);
+    onItemsChange(items);
+    // The parent supplies a stable per-menu handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
-  function update(idx: number, patch: Partial<DraftItem>) {
-    setItems((arr) => arr.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  function markChanged() {
+    setSaved(false);
+    setError(null);
   }
-  function remove(idx: number) {
-    setItems((arr) => arr.filter((_, i) => i !== idx));
+  function update(index: number, patch: Partial<DraftItem>) {
+    markChanged();
+    setItems((current) =>
+      current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    );
+  }
+  function remove(index: number) {
+    markChanged();
+    setItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
   function reorder(from: number, to: number) {
-    setItems((arr) => {
-      if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return arr;
-      const next = [...arr];
+    markChanged();
+    setItems((current) => {
+      if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length)
+        return current;
+      const next = [...current];
       const [moved] = next.splice(from, 1);
+      if (!moved) return current;
       next.splice(to, 0, moved);
       return next;
     });
   }
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const [dragOver, setDragOver] = useState<number | null>(null);
-
-  const slot: "primary" | "footer" | "none" =
-    menu.key === "primary" ? "primary" : menu.key === "footer" ? "footer" : "none";
   function addItem(type: DraftItem["type"]) {
-    setItems((arr) => [
-      ...arr,
+    markChanged();
+    setItems((current) => [
+      ...current,
       {
-        label: type === "page" ? (pages[0]?.title ?? "Link") : "Link",
+        label: type === "page" ? (pages[0]?.title ?? "New link") : "New link",
         type,
-        pageId: type === "page" ? pages[0]?.id ?? null : null,
+        pageId: type === "page" ? (pages[0]?.id ?? null) : null,
         url: type === "url" ? "https://" : null,
         anchor: type === "anchor" ? "#section" : null,
         openInNewTab: false,
       },
     ]);
   }
+  async function updateSettings(action: () => Promise<unknown>) {
+    setSettingsSaving(true);
+    setError(null);
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The menu settings could not be saved.");
+    } finally {
+      setSettingsSaving(false);
+    }
+  }
+
+  const slot: "primary" | "footer" | "none" =
+    menu.key === "primary" ? "primary" : menu.key === "footer" ? "footer" : "none";
 
   return (
-    <section className="overflow-hidden rounded-lg border bg-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">{menu.label}</h2>
-          <span
-            className={
-              "rounded-full px-2 py-0.5 text-[10px] font-medium " +
-              (slot === "primary"
-                ? "bg-primary/15 text-primary"
-                : slot === "footer"
-                  ? "bg-amber-500/15 text-amber-600"
-                  : "bg-muted text-muted-foreground")
-            }
+    <section
+      className="overflow-hidden rounded-lg border bg-card"
+      aria-labelledby={`menu-${menu.id}-title`}
+    >
+      <header className="border-b bg-muted/30 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id={`menu-${menu.id}-title`} className="font-semibold">
+                {menu.label}
+              </h2>
+              <Badge variant={slot === "none" ? "secondary" : "outline"}>
+                {slot === "none" ? "Unassigned" : slot}
+              </Badge>
+              <Badge variant={menu.isPublished ? "success" : "warning"}>
+                {menu.isPublished ? "Published" : "Draft"}
+              </Badge>
+            </div>
+            <p className="mt-1 font-mono text-xs text-muted-foreground">{menu.key}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={onDelete}
           >
-            {slot === "none" ? "unassigned" : slot}
-          </span>
-          {!menu.isPublished ? (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              draft
-            </span>
-          ) : null}
-          <span className="font-mono text-xs text-muted-foreground">· {menu.key}</span>
+            <Trash2 />
+            Delete
+          </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={slot}
-            onChange={(e) => onSetSlot(e.target.value as "primary" | "footer" | "none")}
-            className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
-            aria-label="Assign slot"
-          >
-            <option value="none">Unassigned</option>
-            <option value="primary">Primary (header)</option>
-            <option value="footer">Footer</option>
-          </select>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+
+        <div className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+          <div className="space-y-2">
+            <Label htmlFor={`menu-slot-${menu.id}`}>Website location</Label>
+            <NativeSelect
+              id={`menu-slot-${menu.id}`}
+              value={slot}
+              disabled={settingsSaving}
+              onChange={(event) =>
+                updateSettings(() => onSetSlot(event.target.value as "primary" | "footer" | "none"))
+              }
+              className="bg-card"
+            >
+              <option value="none">Unassigned</option>
+              <option value="primary">Primary header</option>
+              <option value="footer">Footer</option>
+            </NativeSelect>
+          </div>
+          <Label className="flex h-10 items-center gap-2 text-sm font-normal">
+            <Checkbox
               checked={menu.isPublished}
-              onChange={(e) => onTogglePublished(e.target.checked)}
+              disabled={settingsSaving}
+              onCheckedChange={(checked) =>
+                updateSettings(() => onTogglePublished(checked === true))
+              }
+              aria-label={`Publish ${menu.label}`}
             />
             Published
-          </label>
-          {savedTick ? <span className="text-xs text-emerald-600">Saved</span> : null}
-          <button
+          </Label>
+          <Button
+            className="sm:min-w-28"
+            disabled={saving || settingsSaving}
             onClick={async () => {
               setSaving(true);
+              setSaved(false);
+              setError(null);
               try {
                 await onSave(items);
-                setSavedTick(Date.now());
+                setSaved(true);
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "The menu could not be saved.");
               } finally {
                 setSaving(false);
               }
             }}
-            disabled={saving}
-            className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background disabled:opacity-50"
           >
-            {saving ? "Saving…" : "Save"}
-          </button>
-          <button
-            onClick={onDelete}
-            className="rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs text-destructive hover:bg-destructive/10"
-          >
-            Delete menu
-          </button>
+            {saved ? <Check /> : null}
+            {saving ? "Saving…" : saved ? "Saved" : "Save links"}
+          </Button>
         </div>
+        {error ? (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
       </header>
 
       <div className="divide-y">
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-            No items yet.
-          </p>
+          <div className="px-5 py-8 text-center">
+            <p className="text-sm font-medium">This menu is empty</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Add a page, web address, or section link below.
+            </p>
+          </div>
         ) : (
-          items.map((it, idx) => (
+          items.map((item, index) => (
             <div
-              key={idx}
+              key={index}
               draggable
-              onDragStart={(e) => {
-                setDragIdx(idx);
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", String(idx));
+              onDragStart={(event) => {
+                setDragIdx(index);
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", String(index));
               }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (dragOver !== idx) setDragOver(idx);
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                if (dragOver !== index) setDragOver(index);
               }}
-              onDragLeave={() => setDragOver((v) => (v === idx ? null : v))}
-              onDrop={(e) => {
-                e.preventDefault();
-                const from = dragIdx ?? Number(e.dataTransfer.getData("text/plain"));
-                if (!Number.isNaN(from)) reorder(from, idx);
+              onDrop={(event) => {
+                event.preventDefault();
+                const from = dragIdx ?? Number(event.dataTransfer.getData("text/plain"));
+                if (!Number.isNaN(from)) reorder(from, index);
                 setDragIdx(null);
                 setDragOver(null);
               }}
@@ -637,126 +747,138 @@ function MenuEditor({
                 setDragIdx(null);
                 setDragOver(null);
               }}
-              className={
-                "grid items-center gap-2 px-4 py-3 transition-colors sm:grid-cols-[auto_auto_1fr_1fr_2fr_auto] " +
-                (dragOver === idx && dragIdx !== idx ? "bg-primary/5 ring-1 ring-primary/40" : "") +
-                (dragIdx === idx ? " opacity-50" : "")
-              }
+              className={`p-4 transition-colors ${dragOver === index && dragIdx !== index ? "bg-accent/60" : ""} ${dragIdx === index ? "opacity-50" : ""}`}
             >
-              <button
-                type="button"
-                aria-label="Drag to reorder"
-                title="Drag to reorder"
-                className="cursor-grab select-none rounded p-1 text-muted-foreground hover:bg-muted active:cursor-grabbing"
-                onMouseDown={(e) => e.stopPropagation()}
-              >
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                  <circle cx="5" cy="3" r="1.3" /><circle cx="5" cy="8" r="1.3" /><circle cx="5" cy="13" r="1.3" />
-                  <circle cx="11" cy="3" r="1.3" /><circle cx="11" cy="8" r="1.3" /><circle cx="11" cy="13" r="1.3" />
-                </svg>
-              </button>
-              <div className="flex flex-col">
-                <button
-                  onClick={() => reorder(idx, idx - 1)}
-                  disabled={idx === 0}
-                  className="text-xs disabled:opacity-30"
-                  aria-label="Move up"
-                >
-                  ▲
-                </button>
-                <button
-                  onClick={() => reorder(idx, idx + 1)}
-                  disabled={idx === items.length - 1}
-                  className="text-xs disabled:opacity-30"
-                  aria-label="Move down"
-                >
-                  ▼
-                </button>
-              </div>
-              <input
-                value={it.label}
-                onChange={(e) => update(idx, { label: e.target.value })}
-                placeholder="Label"
-                className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-              />
-              <select
-                value={it.type}
-                onChange={(e) => update(idx, { type: e.target.value as DraftItem["type"] })}
-                className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-              >
-                <option value="page">Page</option>
-                <option value="url">External URL</option>
-                <option value="anchor">Anchor</option>
-              </select>
-              {it.type === "page" ? (
-                <select
-                  value={it.pageId ?? ""}
-                  onChange={(e) => update(idx, { pageId: e.target.value || null })}
-                  className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-                >
-                  <option value="">— select page —</option>
-                  {pages.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} ({p.path})
-                    </option>
-                  ))}
-                </select>
-              ) : it.type === "url" ? (
-                <input
-                  value={it.url ?? ""}
-                  onChange={(e) => update(idx, { url: e.target.value })}
-                  placeholder="https://example.com"
-                  className="rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs"
-                />
-              ) : (
-                <input
-                  value={it.anchor ?? ""}
-                  onChange={(e) => update(idx, { anchor: e.target.value })}
-                  placeholder="#section"
-                  className="rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs"
-                />
-              )}
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={it.openInNewTab}
-                    onChange={(e) => update(idx, { openInNewTab: e.target.checked })}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1">
+                  <GripVertical
+                    className="size-4 cursor-grab text-muted-foreground"
+                    aria-hidden="true"
                   />
-                  New tab
-                </label>
-                <button
-                  onClick={() => remove(idx)}
-                  className="rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
-                >
-                  Remove
-                </button>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Link {index + 1}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    onClick={() => reorder(index, index - 1)}
+                    disabled={index === 0}
+                    aria-label={`Move link ${index + 1} up`}
+                  >
+                    <ArrowUp />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    onClick={() => reorder(index, index + 1)}
+                    disabled={index === items.length - 1}
+                    aria-label={`Move link ${index + 1} down`}
+                  >
+                    <ArrowDown />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => remove(index)}
+                    aria-label={`Remove link ${index + 1}`}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
               </div>
+
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor={`menu-${menu.id}-label-${index}`}>Label</Label>
+                  <Input
+                    id={`menu-${menu.id}-label-${index}`}
+                    value={item.label}
+                    onChange={(event) => update(index, { label: event.target.value })}
+                    placeholder="About us"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`menu-${menu.id}-type-${index}`}>Link type</Label>
+                  <NativeSelect
+                    id={`menu-${menu.id}-type-${index}`}
+                    value={item.type}
+                    onChange={(event) =>
+                      update(index, { type: event.target.value as DraftItem["type"] })
+                    }
+                  >
+                    <option value="page">Website page</option>
+                    <option value="url">External web address</option>
+                    <option value="anchor">Page section</option>
+                  </NativeSelect>
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor={`menu-${menu.id}-destination-${index}`}>Destination</Label>
+                  {item.type === "page" ? (
+                    <NativeSelect
+                      id={`menu-${menu.id}-destination-${index}`}
+                      value={item.pageId ?? ""}
+                      onChange={(event) => update(index, { pageId: event.target.value || null })}
+                    >
+                      <option value="">Select a page</option>
+                      {pages.map((page) => (
+                        <option key={page.id} value={page.id}>
+                          {page.title} ({page.path})
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  ) : (
+                    <Input
+                      id={`menu-${menu.id}-destination-${index}`}
+                      value={item.type === "url" ? (item.url ?? "") : (item.anchor ?? "")}
+                      onChange={(event) =>
+                        update(
+                          index,
+                          item.type === "url"
+                            ? { url: event.target.value }
+                            : { anchor: event.target.value },
+                        )
+                      }
+                      placeholder={item.type === "url" ? "https://example.com" : "#section"}
+                      className="font-mono text-xs"
+                    />
+                  )}
+                </div>
+              </div>
+              <Label className="mt-4 flex items-center gap-2 text-sm font-normal text-muted-foreground">
+                <Checkbox
+                  checked={item.openInNewTab}
+                  onCheckedChange={(checked) => update(index, { openInNewTab: checked === true })}
+                />
+                Open in a new tab
+              </Label>
             </div>
           ))
         )}
       </div>
 
-      <footer className="flex flex-wrap gap-2 border-t bg-muted/20 px-4 py-3">
-        <button
-          onClick={() => addItem("page")}
-          className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-        >
-          + Page link
-        </button>
-        <button
-          onClick={() => addItem("url")}
-          className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-        >
-          + External URL
-        </button>
-        <button
-          onClick={() => addItem("anchor")}
-          className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent"
-        >
-          + Anchor
-        </button>
+      <footer className="flex flex-wrap gap-2 border-t bg-muted/20 p-4">
+        <Button type="button" variant="outline" size="sm" onClick={() => addItem("page")}>
+          <Plus />
+          Page link
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => addItem("url")}>
+          <Plus />
+          External link
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => addItem("anchor")}>
+          <Plus />
+          Section link
+        </Button>
       </footer>
     </section>
   );
-}
+});
