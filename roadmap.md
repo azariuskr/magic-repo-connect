@@ -8,5 +8,5 @@
 - [x] Align blog, forms, products, orders, and submission inboxes
 - [x] Align workflows, integration settings, AI assistant, menus, and activity
 - [x] Add consistent metadata, loading, error, and empty states
-- [ ] Verify key builder screens on desktop and mobile
-- [ ] Run the existing E2E suite and repair outdated test flows
+- [x] Verify key builder screens on desktop and mobile
+- [x] Run the existing E2E suite and repair outdated test flows (9 tests passed)

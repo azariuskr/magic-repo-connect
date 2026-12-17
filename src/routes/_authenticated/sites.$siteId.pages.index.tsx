@@ -62,7 +62,7 @@ function PagesIndex() {
         <form onSubmit={(event) => { event.preventDefault(); createMut.mutate({ title, path }); }} className="mb-8 rounded-lg border bg-card p-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="page-title">Page title</Label><Input id="page-title" autoFocus required placeholder="Page title (e.g. About)" value={title} onChange={(event) => setTitle(event.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="page-path">Page path</Label><Input id="page-path" required placeholder="/about" pattern="^/[a-z0-9/-]*$" value={path} onChange={(event) => setPath(event.target.value)} className="font-mono" /><p className="text-xs text-muted-foreground">For example, /about or /services.</p></div>
+            <div className="space-y-2"><Label htmlFor="page-path">Page path</Label><Input id="page-path" required placeholder="/about" pattern={"^/[a-z0-9/\\-]*$"} value={path} onChange={(event) => setPath(event.target.value)} className="font-mono" /><p className="text-xs text-muted-foreground">For example, /about or /services.</p></div>
           </div>
           {createMut.error ? <p role="alert" className="mt-4 text-sm text-destructive">{(createMut.error as Error).message}</p> : null}
           <div className="mt-5 flex justify-end border-t pt-4"><Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creating…" : "Create"}<FilePlus2 /></Button></div>
@@ -84,7 +84,7 @@ function PagesIndex() {
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[620px] text-sm">
             <thead className="border-b bg-muted/35 text-left text-xs font-medium text-muted-foreground">
-              <tr><th scope="col" className="px-4 py-3">Title</th><th scope="col" className="px-4 py-3">Path</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th></tr>
+              <tr><th scope="col" className="px-4 py-3">Title</th><th scope="col" className="px-4 py-3">Path</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="relative px-4 py-3"><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {pages.map((page) => (

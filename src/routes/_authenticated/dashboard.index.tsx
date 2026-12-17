@@ -62,7 +62,7 @@ function Dashboard() {
               <Label htmlFor="site-slug">Public address</Label>
               <div className="flex items-center rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
                 <span className="border-r px-3 text-sm text-muted-foreground">/s/</span>
-                <input id="site-slug" required placeholder="slug (lowercase, dashes)" pattern="[a-z0-9-]{2,64}" value={slug} onChange={(event) => { setSlugTouched(true); setSlug(event.target.value); }} className="h-10 min-w-0 flex-1 rounded-r-md bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground/75" />
+                <input id="site-slug" required placeholder="slug (lowercase, dashes)" pattern={"[a-z0-9\\-]{2,64}"} value={slug} onChange={(event) => { setSlugTouched(true); setSlug(event.target.value); }} className="h-10 min-w-0 flex-1 rounded-r-md bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground/75" />
               </div>
               <p className="text-xs text-muted-foreground">Use lowercase letters, numbers, and dashes.</p>
             </div>

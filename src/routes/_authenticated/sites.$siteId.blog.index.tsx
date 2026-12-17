@@ -158,7 +158,7 @@ function BlogIndex() {
                 <th scope="col" className="px-4 py-3">Title</th>
                 <th scope="col" className="px-4 py-3">Address</th>
                 <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="relative px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>

@@ -194,7 +194,7 @@ function MenusPage() {
                 placeholder="primary, footer, or legal"
                 value={newKey}
                 onChange={(event) => setNewKey(event.target.value)}
-                pattern="^[a-z0-9_-]+$"
+                pattern={"^[a-z0-9_\\-]+$"}
                 className="font-mono"
               />
               <p className="text-xs text-muted-foreground">
