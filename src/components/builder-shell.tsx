@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Newspaper,
   Package,
   PanelLeftClose,
