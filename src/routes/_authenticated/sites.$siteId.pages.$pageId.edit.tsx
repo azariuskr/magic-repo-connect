@@ -16,7 +16,7 @@ import {
   savePage,
 } from "@/lib/pages.functions";
 import { buildPuckConfig } from "@/lib/blocks";
-import { DEFAULT_THEME, PRESETS, type SiteTheme } from "@/lib/theme";
+import { DEFAULT_THEME, PRESETS, ThemeRoot, type SiteTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/sites/$siteId/pages/$pageId/edit")({
   head: () => ({
@@ -90,8 +90,11 @@ function EditPage() {
   });
 
   const siteSlug = siteQuery.data?.slug as string | undefined;
-  const config = useMemo(() => buildPuckConfig(siteId, siteSlug), [siteId, siteSlug]);
   const [theme, setTheme] = useState<SiteTheme>(DEFAULT_THEME);
+  const config = useMemo(() => ({
+    ...buildPuckConfig(siteId, siteSlug),
+    root: { render: ({ children }: { children: React.ReactNode }) => <ThemeRoot theme={theme}>{children}</ThemeRoot> },
+  }), [siteId, siteSlug, theme]);
   const [showTheme, setShowTheme] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const themeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);

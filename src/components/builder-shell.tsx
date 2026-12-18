@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Sun,
   Newspaper,
   Package,
   PanelLeftClose,
@@ -40,6 +41,15 @@ export function BuilderShell({ userEmail, children }: { userEmail?: string; chil
   const params = useParams({ strict: false });
   const siteId = "siteId" in params && typeof params.siteId === "string" ? params.siteId : undefined;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    try { setDark(localStorage.getItem("builder-theme") === "dark"); } catch { /* Storage may be disabled. */ }
+  }, []);
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    try { localStorage.setItem("builder-theme", next ? "dark" : "light"); } catch { /* Keep the current session preference. */ }
+  }
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -114,7 +124,7 @@ export function BuilderShell({ userEmail, children }: { userEmail?: string; chil
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={cn(dark && "dark", "min-h-screen bg-background text-foreground")}>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="flex h-14 shrink-0 items-center border-b border-sidebar-border px-5">
           <Brand />
@@ -147,10 +157,15 @@ export function BuilderShell({ userEmail, children }: { userEmail?: string; chil
             </Button>
             <span className="truncate text-sm font-medium">{pageName}</span>
           </div>
+          <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title={dark ? "Switch to light theme" : "Switch to dark theme"}>
+            {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          </Button>
           <Link to="/dashboard" className="hidden items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground sm:flex">
             <Globe2 className="size-3.5" aria-hidden="true" />
             My websites
           </Link>
+          </div>
         </header>
         <main className="min-w-0">{children}</main>
       </div>

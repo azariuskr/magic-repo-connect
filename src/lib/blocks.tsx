@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Bold, Italic, Link2, List } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { listBlockPosts, listBlockProducts } from "@/lib/content-blocks.functions";
+import { sectionComponents, type SectionProps } from "@/lib/section-blocks";
 
 // ---------- Shared RichText ----------
 
@@ -803,7 +804,7 @@ function formatPrice(cents: number, currency: string) {
 
 // ---------- Puck config ----------
 
-type PuckProps = {
+type PuckProps = SectionProps & {
   Hero: HeroProps;
   Services: ServicesProps;
   Pricing: PricingProps;
@@ -825,7 +826,15 @@ const richTextField = {
 
 export function buildPuckConfig(siteId?: string, siteSlug?: string): Config<PuckProps> {
   return {
+    categories: {
+      layout: { title: "Page essentials", components: ["Hero", "ImageText", "Footer"] },
+      business: { title: "Business & services", components: ["Services", "Features", "Pricing", "Statistics", "Team"] },
+      trust: { title: "Trust & answers", components: ["Testimonials", "FAQ"] },
+      contact: { title: "Contact & booking", components: ["ContactForm", "BookingCTA", "Map"] },
+      content: { title: "Blog & shop", components: ["LatestPosts", "ProductGrid"] },
+    },
     components: {
+      ...sectionComponents,
       Hero: {
         label: "Hero",
         fields: {

@@ -96,16 +96,16 @@
   color-scheme: dark;
   --background: oklch(0.165 0.008 85);
   --foreground: oklch(0.94 0.006 90);
-  --card: oklch(0.205 0.01 85);
+  --card: oklch(0.225 0.008 85);
   --card-foreground: oklch(0.94 0.006 90);
-  --popover: oklch(0.205 0.01 85);
+  --popover: oklch(0.245 0.008 85);
   --popover-foreground: oklch(0.94 0.006 90);
   --primary: oklch(0.76 0.085 150);
   --primary-foreground: oklch(0.18 0.025 150);
   --secondary: oklch(0.255 0.012 85);
   --secondary-foreground: oklch(0.94 0.006 90);
   --muted: oklch(0.225 0.01 85);
-  --muted-foreground: oklch(0.72 0.012 85);
+  --muted-foreground: oklch(0.77 0.009 85);
   --accent: oklch(0.29 0.028 150);
   --accent-foreground: oklch(0.93 0.02 150);
   --destructive: oklch(0.68 0.16 25);
@@ -114,8 +114,8 @@
   --success-foreground: oklch(0.18 0.025 150);
   --warning: oklch(0.78 0.11 75);
   --warning-foreground: oklch(0.22 0.025 70);
-  --border: oklch(1 0 0 / 13%);
-  --input: oklch(1 0 0 / 19%);
+  --border: oklch(1 0 0 / 18%);
+  --input: oklch(1 0 0 / 25%);
   --ring: oklch(0.74 0.085 150);
   --chart-1: oklch(0.74 0.11 155);
   --chart-2: oklch(0.72 0.09 90);
@@ -130,6 +130,28 @@
   --sidebar-accent-foreground: oklch(0.93 0.02 150);
   --sidebar-border: oklch(1 0 0 / 13%);
   --sidebar-ring: oklch(0.74 0.085 150);
+}
+
+.dark .puck-shell {
+  --puck-color-white: var(--card);
+  --puck-color-black: var(--foreground);
+  --puck-color-grey-01: var(--foreground);
+  --puck-color-grey-02: var(--foreground);
+  --puck-color-grey-03: var(--foreground);
+  --puck-color-grey-04: var(--muted-foreground);
+  --puck-color-grey-05: var(--muted-foreground);
+  --puck-color-grey-06: var(--muted-foreground);
+  --puck-color-grey-07: var(--muted-foreground);
+  --puck-color-grey-08: var(--input);
+  --puck-color-grey-09: var(--border);
+  --puck-color-grey-10: var(--secondary);
+  --puck-color-grey-11: var(--muted);
+  --puck-color-grey-12: var(--background);
+  --puck-color-azure-06: var(--primary);
+  --puck-color-azure-09: var(--border);
+  --puck-color-azure-10: var(--accent);
+  --puck-color-azure-11: var(--accent);
+  --puck-color-azure-12: var(--accent);
 }
 
 @layer base {
